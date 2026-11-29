@@ -8,7 +8,9 @@
 #   optionnelles : MYSQL_USER, MYSQL_DATABASE, NUXT_OAUTH_GOOGLE_CLIENT_ID/SECRET,
 #                  NUXT_OAUTH_FACEBOOK_CLIENT_ID/SECRET,
 #                  SEND_EMAILS (true pour envoyer), SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS,
-#                  SMTP_FROM (expéditeur), SMTP_BCC (copie d'archivage)
+#                  SMTP_FROM (expéditeur), SMTP_BCC (copie d'archivage),
+#                  VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (notifications push : une paire
+#                  par environnement, `npx web-push generate-vapid-keys` ; absentes = push éteint)
 #
 # ⚠️ Une variable de stack Portainer sert à INTERPOLER ce fichier ; elle ne peuple pas
 # l'environnement du conteneur. Chaque variable lue par l'application est donc listée sous
@@ -79,6 +81,11 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_BCC: ${SMTP_BCC:-}
+      # Notifications push (Web Push standard, cf. docs/notifications-push-flowvent.md). Absentes :
+      # le push est éteint sans erreur, la cloche fonctionne.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-https://flowvent.org}
       NUXT_HOST: '0.0.0.0'
       NUXT_PORT: '3000'
       NODE_ENV: 'production'
