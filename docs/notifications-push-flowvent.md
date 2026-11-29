@@ -27,7 +27,7 @@ Firebase ne redeviendrait intéressant qu'avec de vraies applications natives (A
 npx web-push generate-vapid-keys
 ```
 
-Dans le `.env` de l'environnement (Portainer pour test et prod, `apps/app2/.env` en dev) :
+Dans les variables de la stack Portainer (test, prod) ou `apps/app2/.env` (dev) :
 
 ```env
 VAPID_PUBLIC_KEY="…"
@@ -35,6 +35,11 @@ VAPID_PRIVATE_KEY="…"       # secret
 VAPID_SUBJECT="https://flowvent.org"
 ```
 
+- ⚠️ **Une variable de stack Portainer ne parvient à l'application que si le compose la liste**
+  sous `environment:` (`docker-compose.release.yml`, `docker-compose.prod.yml`) : elle sert à
+  interpoler le fichier, pas à peupler le conteneur. Les trois `VAPID_*` y sont ; une variable de
+  plus devra l'être aussi. Vérifier après déploiement : `curl …/api/push/cle` doit rendre la clé,
+  et non `null`.
 - **Sans clés**, le push est désactivé sans erreur : la cloche fonctionne, le profil indique que le
   navigateur ne reçoit pas de notifications.
 - **Changer de paire** rend caducs tous les abonnements existants : chacun devra réactiver.
