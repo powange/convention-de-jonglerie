@@ -42,7 +42,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <h1 class="text-3xl font-bold text-balance">{{ e.name }}</h1>
             <UButton
-              v-if="page.droits"
+              v-if="page.droits && !applicationEvenement"
               :to="`/events/${e.publicId}/gestion`"
               icon="i-heroicons-squares-2x2"
               label="Gérer l'événement"
@@ -196,6 +196,10 @@ interface PagePublique {
   carte: boolean
   droits: { voir: boolean; estProprietaire: boolean } | null
 }
+
+// Dans l'application installée de l'événement, « Gérer l'événement » est dans le menu de l'en-tête.
+// Avant l'`await` : `useApplicationEvenement` enregistre un `onMounted`.
+const applicationEvenement = useApplicationEvenement()
 
 const { data: page, error } = await useFetch<PagePublique>(
   () => `/api/events/${route.params.id}/public`

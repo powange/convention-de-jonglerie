@@ -1,9 +1,10 @@
 <template>
   <header class="sticky top-0 z-10 border-b border-default bg-default/75 backdrop-blur">
     <UContainer class="flex h-16 items-center justify-between gap-4">
-      <!-- Le logo mène à l'accueil, connecté ou non (le tableau de bord a son bouton) ; dans
-           l'application d'un événement, à son écran de démarrage. -->
-      <NuxtLink :to="accueil" class="flex items-center gap-2">
+      <!-- Dans l'application installée d'un événement, son icône ouvre le menu de ses sections. -->
+      <EvenementMenuApplication v-if="applicationEvenement" :reference="applicationEvenement" />
+      <!-- Le logo mène à l'accueil, connecté ou non (le tableau de bord a son bouton). -->
+      <NuxtLink v-else to="/" class="flex items-center gap-2">
         <AppLogo class="h-8 w-auto text-highlighted" />
         <span class="flex flex-col leading-tight">
           <span class="text-lg font-semibold">Flow<span style="color: #ff6a00">vent</span></span>

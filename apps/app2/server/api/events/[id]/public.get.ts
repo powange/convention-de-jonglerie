@@ -1,3 +1,4 @@
+import { sourceIcone, versionIcone } from '../../../utils/application-evenement'
 import { droitsSurEvenement } from '../../../utils/droits-evenement'
 import { resoudreEvenement } from '../../../utils/evenement-public'
 
@@ -40,6 +41,7 @@ export default defineEventHandler(async (event) => {
       endDate: true,
       timezone: true,
       imageUrl: true,
+      appIconUrl: true,
       officialWebsiteUrl: true,
       ticketingUrl: true,
       facebookUrl: true,
@@ -67,6 +69,7 @@ export default defineEventHandler(async (event) => {
 
   const droits = user ? await droitsSurEvenement(e.id, user.id) : null
   const reglages = e.volunteerSettings
+  const icone = sourceIcone(e)
   return {
     evenement: {
       id: e.id,
@@ -91,6 +94,14 @@ export default defineEventHandler(async (event) => {
       endDate: e.endDate,
       timezone: e.timezone,
       imageUrl: e.imageUrl,
+      /**
+       * L'icône de son application installée (celle déposée, sinon l'affiche), ou `null` : l'adresse
+       * de l'icône renverrait alors celle de Flowvent, et l'en-tête de l'application affiche à la
+       * place un bouton de menu.
+       */
+      icone: icone
+        ? `/api/events/${e.publicId}/application/icone?taille=192&v=${versionIcone(icone)}`
+        : null,
       liens: {
         siteOfficiel: e.officialWebsiteUrl,
         billetterie: e.ticketingUrl,
