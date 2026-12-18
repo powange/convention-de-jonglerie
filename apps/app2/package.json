@@ -33,7 +33,7 @@
   "dependencies": {
     "@event-calendar/core": "^5.22.0",
     "@internationalized/date": "^3.12.4",
-    "@nuxt/ui": "^4.12.2",
+    "@nuxt/ui": "^4.13.3",
     "@nuxtjs/i18n": "^10.4.0",
     "@pinia/nuxt": "^0.11.3",
     "@prisma/adapter-mariadb": "^7.10.1",
@@ -52,7 +52,7 @@
     "libphonenumber-js": "^1.13.1",
     "luxon": "^3.7.2",
     "nodemailer": "^10.6.1",
-    "nuxt": "^4.7.0",
+    "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.5.29",
     "nuxt-file-storage": "^0.3.3",
     "nuxt-qrcode": "^0.4.10",
