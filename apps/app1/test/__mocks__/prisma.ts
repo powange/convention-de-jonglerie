@@ -196,6 +196,7 @@ export const prismaMock = {
 
   // Modèles stock matériel
   stockGroup: createModelMock(),
+  stockTag: createModelMock(),
   stockItem: createModelMock(),
   stockReservation: createModelMock(),
   stockShoppingList: createModelMock(),
