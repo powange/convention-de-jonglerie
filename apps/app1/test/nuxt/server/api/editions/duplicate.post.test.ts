@@ -107,6 +107,7 @@ describe('POST /api/editions/[id]/duplicate', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     global.getRouterParam = vi.fn().mockReturnValue('1')
+    global.readBody = vi.fn().mockResolvedValue(undefined)
     getConventionForEditionCreation.mockResolvedValue({ id: 1 } as never)
     prismaMock.edition.findUnique.mockResolvedValue(source)
     prismaMock.editionZone.findMany.mockResolvedValue([])
@@ -207,15 +208,72 @@ describe('POST /api/editions/[id]/duplicate', () => {
   })
 
   it('emporte la carte externe avec les zones et les marqueurs', async () => {
-    prismaMock.editionZone.findMany.mockResolvedValue([{ name: 'Chapiteau', order: 0 }])
-    prismaMock.editionMarker.findMany.mockResolvedValue([{ name: 'Accueil', order: 0 }])
+    prismaMock.editionZone.findMany.mockResolvedValue([{ id: 5, name: 'Chapiteau', order: 0 }])
+    prismaMock.editionMarker.findMany.mockResolvedValue([{ id: 6, name: 'Accueil', order: 0 }])
+    // Une par une, pour garder la correspondance ancien → nouvel identifiant (programme, ateliers).
+    prismaMock.editionZone.create.mockResolvedValue({ id: 50 })
+    prismaMock.editionMarker.create.mockResolvedValue({ id: 60 })
 
     await handler(evenement as any)
 
     expect(copie().externalMapProvider).toBe('GOOGLE_MY_MAPS')
     expect(copie().externalMapRef).toBe('ref-123')
-    expect(prismaMock.editionZone.createMany).toHaveBeenCalled()
-    expect(prismaMock.editionMarker.createMany).toHaveBeenCalled()
+    expect(prismaMock.editionZone.create.mock.calls[0][0].data).toMatchObject({
+      editionId: 77,
+      name: 'Chapiteau',
+    })
+    expect(prismaMock.editionMarker.create.mock.calls[0][0].data).toMatchObject({
+      editionId: 77,
+      name: 'Accueil',
+    })
+  })
+
+  it('sans corps, garde les dates et ne recopie que la carte et les réglages bénévoles', async () => {
+    /*
+     * Un onglet resté ouvert sur l'ancienne page envoie un POST sans corps : il doit obtenir
+     * exactement l'ancienne duplication, pas une copie vide ni des dates décalées.
+     */
+    await handler(evenement as any)
+
+    expect(copie().startDate).toEqual(source.startDate)
+    expect(copie().endDate).toEqual(source.endDate)
+    expect(prismaMock.editionZone.findMany).toHaveBeenCalled()
+    expect(prismaMock.ticketingTier.findMany).not.toHaveBeenCalled()
+    expect(prismaMock.volunteerTeam.findMany).not.toHaveBeenCalled()
+  })
+
+  it('décale les dates de l’édition sur la date de début choisie', async () => {
+    global.readBody = vi.fn().mockResolvedValue({ startDate: '2027-05-31' })
+
+    await handler(evenement as any)
+
+    // 2026-06-01 → 2027-05-31 : 364 jours, même jour de la semaine, même heure murale.
+    expect(copie().startDate.toISOString()).toBe('2027-05-31T00:00:00.000Z')
+    expect(copie().endDate.toISOString()).toBe('2027-06-02T00:00:00.000Z')
+  })
+
+  it('ne touche pas à la carte quand elle est décochée', async () => {
+    global.readBody = vi.fn().mockResolvedValue({ sections: { carte: false } })
+    prismaMock.editionZone.findMany.mockResolvedValue([{ id: 5, name: 'Chapiteau', order: 0 }])
+
+    await handler(evenement as any)
+
+    expect(prismaMock.editionZone.create).not.toHaveBeenCalled()
+    expect(prismaMock.editionZone.createMany).not.toHaveBeenCalled()
+  })
+
+  it('refuse une date qui n’existe pas, en 400 et non en 500', async () => {
+    global.readBody = vi.fn().mockResolvedValue({ startDate: '2027-02-30' })
+
+    await expect(handler(evenement as any)).rejects.toMatchObject({ statusCode: 400 })
+    expect(prismaMock.edition.create).not.toHaveBeenCalled()
+  })
+
+  it('refuse une date de début mal formée sans rien créer', async () => {
+    global.readBody = vi.fn().mockResolvedValue({ startDate: '31/05/2027' })
+
+    await expect(handler(evenement as any)).rejects.toMatchObject({ statusCode: 400 })
+    expect(prismaMock.edition.create).not.toHaveBeenCalled()
   })
 
   it('ROUVRE les candidatures fermées et efface les dates de montage', async () => {

@@ -196,6 +196,12 @@
       </template>
     </UModal>
 
+    <!-- Duplication d'une édition : choisir la date et ce qu'on recopie. -->
+    <ConventionDuplicateEditionModal
+      v-model:open="duplicateModalOpen"
+      :edition-id="duplicateEditionId"
+    />
+
     <!-- Modal de confirmation de suppression d'édition -->
     <UModal v-model:open="deleteEditionModalOpen" :title="$t('common.confirm_delete')">
       <template #body>
@@ -739,28 +745,14 @@ const getEditionDisplayName = (edition: DashboardEdition) => {
   return getEditionDisplayNameWithConvention(edition, selectedListItem.value!)
 }
 
-// Duplication d'édition
+// Duplication d'édition : la fenêtre demande la date et ce qu'on recopie, puis duplique.
 const duplicateEditionId = ref<number | null>(null)
-
-const { execute: executeDuplicateEdition, loading: duplicatingEdition } = useApiAction(
-  () => `/api/editions/${duplicateEditionId.value}/duplicate`,
-  {
-    method: 'POST',
-    successMessage: {
-      title: t('conventions.edition_duplicated'),
-      description: t('conventions.edition_duplicated_desc'),
-    },
-    errorMessages: { default: t('conventions.duplication_error') },
-    onSuccess: async (result: any) => {
-      await navigateTo(`/editions/${result.id}/gestion`)
-    },
-  }
-)
+const duplicateModalOpen = ref(false)
 
 const duplicateEdition = (editionId: number) => {
-  if (!selectedListItem.value || duplicatingEdition.value) return
+  if (!selectedListItem.value) return
   duplicateEditionId.value = editionId
-  executeDuplicateEdition()
+  duplicateModalOpen.value = true
 }
 
 // Update edition status
