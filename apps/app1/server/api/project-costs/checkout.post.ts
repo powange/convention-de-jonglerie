@@ -2,9 +2,10 @@ import { z } from 'zod'
 
 import { checkoutRateLimiter } from '#server/utils/api-rate-limiter'
 import { getStripeClient } from '#server/utils/stripe'
+import { MAX_CAFES_PAR_DON } from '~~/shared/utils/cafes-du-projet'
 
 const bodySchema = z.object({
-  quantity: z.number().int().min(1).max(50),
+  quantity: z.number().int().min(1).max(MAX_CAFES_PAR_DON),
 })
 
 export default wrapApiHandler(

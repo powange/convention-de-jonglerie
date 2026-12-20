@@ -278,7 +278,7 @@
                   v-model.number="customQuantity"
                   type="number"
                   min="1"
-                  max="50"
+                  :max="MAX_CAFES_PAR_DON"
                   :placeholder="t('project_costs.coffee.custom_quantity')"
                   size="lg"
                   class="w-24"
@@ -312,6 +312,8 @@
 </template>
 
 <script setup lang="ts">
+import { MAX_CAFES_PAR_DON } from '~~/shared/utils/cafes-du-projet'
+
 interface Rate {
   id: number
   amount: string
@@ -472,7 +474,7 @@ const toast = useToast()
 
 const finalQuantity = computed(() => {
   if (customQuantity.value && Number(customQuantity.value) > 0) {
-    return Math.min(Math.floor(Number(customQuantity.value)), 50)
+    return Math.min(Math.floor(Number(customQuantity.value)), MAX_CAFES_PAR_DON)
   }
   return selectedQuantity.value
 })
