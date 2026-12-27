@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { utilisateurDeSession } from '#auth/shared/utils/utilisateur-de-session'
+import { enregistrerAvecImages } from '#server/utils/image-deposee'
 import { photoAEnregistrer } from '#server/utils/photo-de-profil'
 import { pseudoSchema } from '#server/utils/validation-schemas'
 
@@ -42,12 +43,14 @@ export default defineEventHandler(async (event) => {
   const actuelle =
     (await prisma.user.findUnique({ where: { id }, select: { profilePicture: true } }))
       ?.profilePicture ?? null
-  const photo = await photoAEnregistrer(profilePicture, actuelle, id)
-
-  const compte = await prisma.user.update({
-    where: { id },
-    data: { pseudo, prenom, nom, ...(photo !== undefined && { profilePicture: photo }) },
-  })
+  const compte = await enregistrerAvecImages(
+    [() => photoAEnregistrer(profilePicture, actuelle, id)],
+    ([photo]) =>
+      prisma.user.update({
+        where: { id },
+        data: { pseudo, prenom, nom, ...(photo !== undefined && { profilePicture: photo }) },
+      })
+  )
 
   // La session porte une copie du compte : sans cette mise à jour, le menu afficherait l'ancien
   // pseudo jusqu'à la prochaine connexion.

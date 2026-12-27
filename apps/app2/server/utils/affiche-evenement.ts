@@ -5,11 +5,13 @@
  *    garde que l'URL temporaire.
  * 2. À l'enregistrement des informations de l'événement, elle passe dans `events/<id>/` ; la base
  *    garde le chemin PUBLIC (`/uploads/events/<id>/<fichier>`), que la page publique affiche tel
- *    quel. L'ancienne affiche est effacée après le stockage de la nouvelle, jamais avant.
+ *    quel. L'ancienne affiche est effacée une fois la base écrite, jamais avant (image-deposee.ts).
  *
  * Un dépôt abandonné est effacé au bout d'une heure par la tâche `cleanup-temp-uploads`.
  */
-import { readFile } from 'node:fs/promises'
+import { effacerImage, imageInchangee, rangerDepot } from './image-deposee'
+
+import type { ImagePreparee } from './image-deposee'
 
 export const dossierTemporaireAffiche = (eventId: number) => `temp/events/${eventId}`
 export const dossierAffiche = (eventId: number) => `events/${eventId}`
@@ -27,59 +29,44 @@ function nomDans(url: string | null | undefined, dossier: string): string | null
   return nomSur(nom) ? nom : null
 }
 
-async function effacerAffiche(url: string | null | undefined, eventId: number) {
-  const nom = nomDans(url, dossierAffiche(eventId))
-  if (!nom) return
-  try {
-    await deleteFile(nom, dossierAffiche(eventId))
-  } catch (erreur) {
-    console.warn(`[affiche] ancienne affiche non effacée (${nom}) :`, erreur)
-  }
-}
-
 /**
- * Ce que l'enregistrement doit écrire dans `imageUrl` :
+ * Prépare ce que l'enregistrement doit écrire dans `imageUrl` :
  * - `undefined` : pas de changement demandé ;
- * - `null` : retrait — l'ancienne affiche est effacée ;
+ * - `null` : retrait ;
  * - la valeur déjà en base : inchangée ;
- * - une URL temporaire de CET événement : rendue définitive, puis l'ancienne effacée.
+ * - une URL temporaire de CET événement : rangée dans son dossier définitif.
  * Toute autre valeur est refusée : on n'enregistre pas une URL arbitraire comme affiche.
+ *
+ * Rien n'est effacé ici : l'ancienne affiche part avec `conclure`, après l'écriture en base.
  */
 export async function afficheAEnregistrer(
   demandee: string | null | undefined,
   actuelle: string | null,
   eventId: number
-): Promise<string | null | undefined> {
-  if (demandee === undefined) return undefined
-  if (demandee === null || demandee === '') {
-    await effacerAffiche(actuelle, eventId)
-    return null
-  }
-  if (demandee === actuelle) return actuelle
+): Promise<ImagePreparee> {
+  if (demandee === undefined || demandee === actuelle) return imageInchangee(demandee)
 
-  const nom = nomDans(demandee, dossierTemporaireAffiche(eventId))
-  if (!nom) throw createError({ status: 400, message: 'Affiche déposée invalide' })
-  const contenu = await readFile(getFileLocally(nom, dossierTemporaireAffiche(eventId))).catch(
-    () => null
-  )
-  if (!contenu) {
+  const definitif = dossierAffiche(eventId)
+  const effacerActuelle = () => effacerImage(nomDans(actuelle, definitif), definitif)
+  if (demandee === null || demandee === '') {
+    return { ...imageInchangee(null), conclure: effacerActuelle }
+  }
+
+  const temporaire = dossierTemporaireAffiche(eventId)
+  const depot = nomDans(demandee, temporaire)
+  if (!depot) throw createError({ status: 400, message: 'Affiche déposée invalide' })
+  const nom = await rangerDepot(depot, temporaire, definitif)
+  if (!nom) {
     throw createError({ status: 400, message: 'Affiche déposée introuvable, déposez-la à nouveau' })
   }
-  const definitif = await storeFileLocally(
-    {
-      name: nom,
-      // L'extension vient du nom : le type MIME de l'URL de données n'est pas relu.
-      content: `data:application/octet-stream;base64,${contenu.toString('base64')}`,
-      size: String(contenu.length),
-      type: 'application/octet-stream',
-      lastModified: String(Date.now()),
+  return {
+    valeur: `/uploads/${definitif}/${nom}`,
+    conclure: async () => {
+      await effacerImage(depot, temporaire)
+      await effacerActuelle()
     },
-    8,
-    dossierAffiche(eventId)
-  )
-  await deleteFile(nom, dossierTemporaireAffiche(eventId)).catch(() => {})
-  await effacerAffiche(actuelle, eventId)
-  return `/uploads/${dossierAffiche(eventId)}/${definitif}`
+    annuler: () => effacerImage(nom, definitif),
+  }
 }
 
 /**

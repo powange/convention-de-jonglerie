@@ -11,6 +11,7 @@ import { afficheAEnregistrer } from '../../utils/affiche-evenement'
 import { droitsSurEvenement } from '../../utils/droits-evenement'
 import { idDepuisLaRoute } from '../../utils/evenement-public'
 import { geocoderAdresse } from '../../utils/geocodage'
+import { enregistrerAvecImages } from '../../utils/image-deposee'
 
 import type { ResultatGeocodage } from '../../utils/geocodage'
 
@@ -106,9 +107,6 @@ export default defineEventHandler(async (event) => {
       longitude: true,
     },
   })
-  const imageUrl = await afficheAEnregistrer(d.imageUrl, actuel.imageUrl, id)
-  // L'icône de l'application suit le même circuit que l'affiche (dépôt temporaire, puis définitif).
-  const appIconUrl = await afficheAEnregistrer(d.appIconUrl, actuel.appIconUrl, id)
   /** `undefined` (absent) ne change rien ; une chaîne vide efface. */
   const facultatif = (v: string | null | undefined) => (v === undefined ? undefined : v || null)
 
@@ -142,30 +140,38 @@ export default defineEventHandler(async (event) => {
         : { latitude: null, longitude: null }
   }
 
-  const evenement = await prisma.event.update({
-    where: { id },
-    data: {
-      name: d.name,
-      description: d.description || null,
-      location: d.location || null,
-      timezone: d.timezone,
-      startDate: instantDe(d.debut, d.timezone),
-      endDate: instantDe(d.fin, d.timezone),
-      addressLine1: facultatif(d.addressLine1),
-      addressLine2: facultatif(d.addressLine2),
-      postalCode: facultatif(d.postalCode),
-      city: facultatif(d.city),
-      country: facultatif(d.country),
-      imageUrl,
-      appIconUrl,
-      officialWebsiteUrl: facultatif(d.officialWebsiteUrl),
-      ticketingUrl: facultatif(d.ticketingUrl),
-      facebookUrl: facultatif(d.facebookUrl),
-      instagramUrl: facultatif(d.instagramUrl),
-      pagePublique: d.pagePublique,
-      contactEmail: facultatif(d.contactEmail),
-      ...coordonnees,
-    },
-  })
+  const evenement = await enregistrerAvecImages(
+    [
+      () => afficheAEnregistrer(d.imageUrl, actuel.imageUrl, id),
+      // L'icône de l'application suit le même circuit que l'affiche.
+      () => afficheAEnregistrer(d.appIconUrl, actuel.appIconUrl, id),
+    ],
+    ([imageUrl, appIconUrl]) =>
+      prisma.event.update({
+        where: { id },
+        data: {
+          name: d.name,
+          description: d.description || null,
+          location: d.location || null,
+          timezone: d.timezone,
+          startDate: instantDe(d.debut, d.timezone),
+          endDate: instantDe(d.fin, d.timezone),
+          addressLine1: facultatif(d.addressLine1),
+          addressLine2: facultatif(d.addressLine2),
+          postalCode: facultatif(d.postalCode),
+          city: facultatif(d.city),
+          country: facultatif(d.country),
+          imageUrl,
+          appIconUrl,
+          officialWebsiteUrl: facultatif(d.officialWebsiteUrl),
+          ticketingUrl: facultatif(d.ticketingUrl),
+          facebookUrl: facultatif(d.facebookUrl),
+          instagramUrl: facultatif(d.instagramUrl),
+          pagePublique: d.pagePublique,
+          contactEmail: facultatif(d.contactEmail),
+          ...coordonnees,
+        },
+      })
+  )
   return createSuccessResponse({ event: evenement, position }, 'Événement mis à jour')
 })

@@ -38,7 +38,9 @@ const { default: enregistrer } = chargerFlowvent('server/api/events/[id].put.ts'
     createSuccessResponse: (data: unknown) => ({ success: true, data }),
   },
   modules: {
-    'utils/affiche-evenement': { afficheAEnregistrer: async () => null },
+    'utils/affiche-evenement': {
+      afficheAEnregistrer: async () => ({ conclure: async () => {}, annuler: async () => {} }),
+    },
     'utils/droits-evenement': { droitsSurEvenement: async () => ({ voir: true, modifier: true }) },
     'utils/evenement-public': { idDepuisLaRoute: async () => 3 },
   },
