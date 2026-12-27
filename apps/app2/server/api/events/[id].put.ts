@@ -12,6 +12,8 @@ import { droitsSurEvenement } from '../../utils/droits-evenement'
 import { idDepuisLaRoute } from '../../utils/evenement-public'
 import { geocoderAdresse } from '../../utils/geocodage'
 
+import type { ResultatGeocodage } from '../../utils/geocodage'
+
 /** Texte court facultatif : vide → null. */
 const texte = (max: number) => z.string().trim().max(max).nullable().optional()
 /** Lien http(s) facultatif : vide → null. */
@@ -111,7 +113,8 @@ export default defineEventHandler(async (event) => {
   const facultatif = (v: string | null | undefined) => (v === undefined ? undefined : v || null)
 
   // Coordonnées GPS : celles saisies à la main si elles changent ; sinon, si l'adresse change,
-  // recalculées depuis elle (null si elle est introuvable : les anciennes ne vaudraient plus).
+  // recalculées depuis elle. Sans réponse, elles sont vidées (les anciennes ne vaudraient plus) et
+  // `position` le dit à l'écran.
   const adresse = {
     ligne1: d.addressLine1 === undefined ? actuel.addressLine1 : d.addressLine1 || null,
     codePostal: d.postalCode === undefined ? actuel.postalCode : d.postalCode || null,
@@ -127,11 +130,16 @@ export default defineEventHandler(async (event) => {
     (d.latitude !== undefined && d.latitude !== actuel.latitude) ||
     (d.longitude !== undefined && d.longitude !== actuel.longitude)
   let coordonnees: { latitude: number | null; longitude: number | null } | undefined
+  let position: ResultatGeocodage['etat'] | undefined
   if (saisieManuelle) {
     coordonnees = { latitude: d.latitude ?? null, longitude: d.longitude ?? null }
   } else if (adresseChangee) {
-    const trouvees = await geocoderAdresse(adresse)
-    coordonnees = trouvees ?? { latitude: null, longitude: null }
+    const resultat = await geocoderAdresse(adresse)
+    position = resultat.etat
+    coordonnees =
+      resultat.etat === 'placee'
+        ? { latitude: resultat.latitude, longitude: resultat.longitude }
+        : { latitude: null, longitude: null }
   }
 
   const evenement = await prisma.event.update({
@@ -159,5 +167,5 @@ export default defineEventHandler(async (event) => {
       ...coordonnees,
     },
   })
-  return createSuccessResponse({ event: evenement }, 'Événement mis à jour')
+  return createSuccessResponse({ event: evenement, position }, 'Événement mis à jour')
 })

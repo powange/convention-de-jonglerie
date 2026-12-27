@@ -2,14 +2,19 @@
  * Géocodage d'une adresse par Nominatim (OpenStreetMap), comme app1 (apps/app1/server/utils/
  * geocoding.ts) : sert à placer le lieu d'un événement sur la carte de sa page publique.
  *
- * Ne lève jamais : sans réponse exploitable (adresse introuvable, service indisponible, délai
- * dépassé), rend `null`, et l'enregistrement se fait sans coordonnées. Nominatim exige un
- * User-Agent identifiant l'application.
+ * Ne lève jamais : l'enregistrement se fait de toute façon. Mais le résultat dit POURQUOI une
+ * adresse n'est pas placée : introuvable (elle est à corriger) ou service indisponible (elle est
+ * peut-être juste), pour que l'écran le dise. Nominatim exige un User-Agent identifiant l'application.
  */
 export interface Coordonnees {
   latitude: number
   longitude: number
 }
+
+export type ResultatGeocodage =
+  | ({ etat: 'placee' } & Coordonnees)
+  /** `sans-adresse` : ni ville ni code postal, il n'y a rien à chercher. */
+  | { etat: 'introuvable' | 'indisponible' | 'sans-adresse' }
 
 const DELAI_MS = 5000
 
@@ -18,7 +23,7 @@ export async function geocoderAdresse(parties: {
   codePostal?: string | null
   ville?: string | null
   pays?: string | null
-}): Promise<Coordonnees | null> {
+}): Promise<ResultatGeocodage> {
   const requete = [
     parties.ligne1,
     [parties.codePostal, parties.ville].filter(Boolean).join(' '),
@@ -28,7 +33,9 @@ export async function geocoderAdresse(parties: {
     .filter(Boolean)
     .join(', ')
   // Sans ville ni code postal, une rue seule tomberait n'importe où.
-  if (!requete || (!parties.ville?.trim() && !parties.codePostal?.trim())) return null
+  if (!requete || (!parties.ville?.trim() && !parties.codePostal?.trim())) {
+    return { etat: 'sans-adresse' }
+  }
   try {
     const reponse = await fetch(
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(requete)}`,
@@ -37,18 +44,23 @@ export async function geocoderAdresse(parties: {
         signal: AbortSignal.timeout(DELAI_MS),
       }
     )
-    if (!reponse.ok) return null
+    if (!reponse.ok) {
+      console.warn('[géocodage] adresse non placée : réponse', reponse.status)
+      return { etat: 'indisponible' }
+    }
     const resultats = (await reponse.json()) as { lat?: string; lon?: string }[]
     const premier = resultats[0]
     const latitude = Number(premier?.lat)
     const longitude = Number(premier?.lon)
-    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null
+    return Number.isFinite(latitude) && Number.isFinite(longitude)
+      ? { etat: 'placee', latitude, longitude }
+      : { etat: 'introuvable' }
   } catch (erreur) {
     console.warn(
       '[géocodage] adresse non placée :',
       erreur instanceof Error ? erreur.message : erreur
     )
-    return null
+    return { etat: 'indisponible' }
   }
 }
 
