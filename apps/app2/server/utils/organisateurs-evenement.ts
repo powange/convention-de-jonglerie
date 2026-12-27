@@ -9,7 +9,7 @@ import { DROITS_PAR_DOMAINE, droitsProposes } from '../../shared/modules-eveneme
 
 import { droitsSurEvenement } from './droits-evenement'
 import { idDepuisLaRoute } from './evenement-public'
-import { estEnAttente } from './invitation'
+import { estEnAttente, selectionActivation } from './invitation'
 
 import type { CleDroit, ColonneDroit, Droits } from '../../shared/modules-evenement'
 import type { H3Event } from 'h3'
@@ -23,8 +23,7 @@ export const selectionCompte = {
   emailHash: true,
   profilePicture: true,
   updatedAt: true,
-  password: true,
-  isEmailVerified: true,
+  ...selectionActivation,
 } as const
 
 type Compte = {
@@ -38,6 +37,8 @@ type Compte = {
   updatedAt: Date
   password: string | null
   isEmailVerified: boolean
+  googleId: string | null
+  facebookId: string | null
 }
 
 /** Un compte tel que la page l'affiche — l'adresse e-mail seulement pour qui gère. */

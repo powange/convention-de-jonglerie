@@ -131,6 +131,20 @@ export const passwordResetRateLimiter = createRateLimiter({
 })
 
 /**
+ * Courriels envoyés en ajoutant ou en relançant un organisateur : 30 / heure / compte. Sans elle,
+ * Flowvent servirait à remplir la boîte de n'importe qui. À appeler une fois la session exigée.
+ */
+export const invitationRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: DEV ? 1000 : 30,
+  message: "Trop d'invitations envoyées, veuillez réessayer dans une heure",
+  keyGenerator: (event) => {
+    const user = event.context.user as { id?: number } | undefined
+    return `invitation:${user?.id ?? 'anonyme'}`
+  },
+})
+
+/**
  * Dépôt d'images (photo de profil) : 60 envois / heure / compte, comme app1.
  *
  * ⚠️ LA CLÉ EST LE COMPTE : à appeler APRÈS `requireAuth`, sinon tous les envois tomberaient dans

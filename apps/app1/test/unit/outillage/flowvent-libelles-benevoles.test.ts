@@ -32,6 +32,8 @@ const SOURCES = [
   'layers/faq/app',
   'layers/program/app',
   'layers/ui/app',
+  // La page d'activation d'une invitation y sortait entièrement en clés brutes.
+  'layers/auth/app',
 ]
 
 /** Les clés construites à l'exécution : seul leur préfixe est connu, il doit avoir des entrées. */
