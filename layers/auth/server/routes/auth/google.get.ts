@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { sendRedirect, getQuery, setCookie, getCookie, getRequestURL, createError } from 'h3'
 import { $fetch } from 'ofetch'
 
+import { activationParFournisseur } from '#auth/server/utils/activation-par-fournisseur'
 import { utilisateurDeSession } from '#auth/shared/utils/utilisateur-de-session'
 import { getEmailHash } from '#server/utils/email-hash'
 import { sanitizeReturnTo } from '#server/utils/safe-redirect'
@@ -216,10 +217,23 @@ export default defineEventHandler(async (event) => {
     updateData.authProvider = 'google'
   }
 
-  await prisma.user.update({
-    where: { id: dbUser.id },
-    data: updateData,
+  // Un compte préparé par un organisateur, ou inscrit sans avoir saisi son code, dont Google
+  // atteste l'adresse : il est actif. Voir le module, qui dit aussi pourquoi le mot de passe part.
+  const activation = activationParFournisseur(dbUser, {
+    adresse: email,
+    attestee: userInfo?.email_verified,
   })
+
+  dbUser = await prisma.user.update({
+    where: { id: dbUser.id },
+    data: { ...updateData, ...activation },
+  })
+  if (activation) {
+    // Les liens d'activation encore en circulation ouvriraient un compte désormais actif.
+    await prisma.passwordResetToken.deleteMany({
+      where: { userId: dbUser.id },
+    })
+  }
 
   // Vérifier si l'utilisateur est en mode PWA
   const isPWA = getCookie(event, 'pwa_mode') === 'true'

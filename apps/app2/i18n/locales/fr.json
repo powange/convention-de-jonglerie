@@ -109,7 +109,17 @@
     "welcome_title": "Bienvenue !",
     "password_rule_digit": "Au moins un chiffre",
     "password_rule_length": "Au moins 8 caractères",
-    "password_rule_uppercase": "Au moins une majuscule"
+    "password_rule_uppercase": "Au moins une majuscule",
+    "invitation_activate": "Activer mon compte",
+    "invitation_activating": "Activation…",
+    "invitation_expired": "Ce lien d'invitation a expiré. Demandez à l'organisateur de vous renvoyer une invitation.",
+    "invitation_go_to_app": "Accéder à mon espace",
+    "invitation_invalid_description": "Ce lien d'invitation est invalide ou a déjà été utilisé.",
+    "invitation_subtitle": "Choisissez votre mot de passe pour activer votre compte",
+    "invitation_success_description": "Votre compte est actif et vous êtes maintenant connecté.",
+    "invitation_success_title": "Compte activé",
+    "invitation_title": "Bienvenue !",
+    "password_incomplete": "Il manque une condition ci-dessous"
   },
   "common": {
     "confirm": "Confirmer",

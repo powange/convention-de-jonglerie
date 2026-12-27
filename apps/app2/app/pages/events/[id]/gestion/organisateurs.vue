@@ -18,24 +18,22 @@
     <USkeleton v-else-if="!liste" class="h-64 w-full" />
 
     <template v-else>
-      <!-- Lien d'invitation à transmettre : Flowvent n'envoie pas de courriel. -->
+      <!-- Le lien d'activation part à la personne seule : il ouvre son compte, et n'est donc
+           jamais affiché à qui l'invite. -->
       <UAlert
-        v-if="lienAfficher"
-        color="info"
+        v-if="envoi"
+        :color="envoi.parti ? 'info' : 'warning'"
         variant="soft"
-        icon="i-heroicons-link"
-        title="Lien d'activation à transmettre"
-        :description="`Envoyez ce lien à ${lienAfficher.pour} (valable 7 jours) : il y choisira son mot de passe, puis retrouvera l'événement dans son tableau de bord.`"
+        icon="i-heroicons-envelope"
+        :title="envoi.parti ? 'Invitation envoyée' : 'L\'invitation n\'est pas partie'"
+        :description="
+          envoi.parti
+            ? `${envoi.pour} a reçu par courriel un lien valable 7 jours pour choisir son mot de passe. S'il ne le trouve pas, qu'il regarde ses indésirables, ou renvoyez-le depuis la liste.`
+            : `${envoi.pour} est bien dans l'équipe, mais le courriel n'a pas pu être envoyé. Renvoyez l'invitation depuis la liste dans quelques minutes.`
+        "
         :close="true"
-        @update:open="lienAfficher = null"
-      >
-        <template #actions>
-          <div class="flex w-full gap-2">
-            <UInput :model-value="lienAfficher.lien" readonly class="flex-1" />
-            <UButton icon="i-heroicons-clipboard-document" label="Copier" @click="copier" />
-          </div>
-        </template>
-      </UAlert>
+        @update:open="envoi = null"
+      />
 
       <UCard>
         <template #header>
@@ -91,17 +89,14 @@
                     @click="ouvrirRepas(o)"
                   />
                 </UTooltip>
-                <UTooltip
-                  v-if="liste.peutGerer && o.compte.enAttente"
-                  text="Nouveau lien d'activation"
-                >
+                <UTooltip v-if="liste.peutGerer && o.compte.enAttente" text="Renvoyer l'invitation">
                   <UButton
-                    icon="i-heroicons-link"
+                    icon="i-heroicons-envelope"
                     color="neutral"
                     variant="ghost"
-                    aria-label="Nouveau lien d'activation"
-                    :loading="lienEnCours === o.id"
-                    @click="nouveauLien(o.id, nom(o.compte))"
+                    aria-label="Renvoyer l'invitation"
+                    :loading="renvoiEnCours === o.id"
+                    @click="renvoyerInvitation(o.id, nom(o.compte))"
                   />
                 </UTooltip>
                 <UTooltip v-if="liste.peutGerer" text="Retirer de l'équipe">
@@ -157,7 +152,7 @@
               variant="soft"
               icon="i-heroicons-envelope"
               title="Aucun compte avec cette adresse"
-              description="Indiquez son prénom et son nom : un compte sera créé, et vous recevrez un lien d'activation à lui transmettre."
+              description="Indiquez son prénom et son nom : un compte sera préparé, et un courriel lui permettra de l'activer."
             />
             <UFormField label="Prénom" name="prenom" required>
               <UInput v-model="ajout.prenom" class="w-full" />
@@ -208,8 +203,8 @@
  * l'utilisateur) : modifier l'événement, gérer les organisateurs, puis un droit par module porté
  * (cf. shared/modules-evenement.ts). Le propriétaire a tout, et seul lui supprime l'événement.
  *
- * Ajout : un compte existant (e-mail ou pseudo), ou une invitation par adresse — l'invitation ne
- * part pas encore par courriel : le lien d'activation est affiché ici, à transmettre soi-même.
+ * Ajout : un compte existant (e-mail ou pseudo), ou une invitation par adresse — le lien
+ * d'activation part alors par courriel, à la personne seule.
  */
 import type { CleDroit } from '#shared/modules-evenement'
 
@@ -271,13 +266,8 @@ function ouvrirRepas(o: { id: number; compte: Compte }) {
   repasOuvert.value = true
 }
 
-// ── Lien d'invitation affiché ──────────────────────────────────────────────────────────────
-const lienAfficher = ref<{ lien: string; pour: string } | null>(null)
-async function copier() {
-  if (!lienAfficher.value) return
-  await navigator.clipboard.writeText(lienAfficher.value.lien)
-  toast.add({ title: 'Lien copié', icon: 'i-heroicons-check', color: 'success' })
-}
+// ── Sort de la dernière invitation ─────────────────────────────────────────────────────────
+const envoi = ref<{ parti: boolean; pour: string } | null>(null)
 
 // ── Ajout ──────────────────────────────────────────────────────────────────────────────────
 const ajout = reactive({
@@ -290,7 +280,7 @@ const inviter = ref(false)
 
 const { execute: ajouter, loading: ajoutEnCours } = useApiAction<
   unknown,
-  { id: number; lienInvitation: string | null }
+  { id: number; invitation: boolean; courrielEnvoye: boolean }
 >(base, {
   method: 'POST',
   body: () => ({
@@ -313,9 +303,12 @@ const { execute: ajouter, loading: ajoutEnCours } = useApiAction<
     })
   },
   onSuccess: async (r) => {
-    if (r?.lienInvitation) {
-      lienAfficher.value = { lien: r.lienInvitation, pour: `${ajout.prenom} ${ajout.nom}`.trim() }
-    }
+    envoi.value = r?.invitation
+      ? {
+          parti: r.courrielEnvoye,
+          pour: `${ajout.prenom} ${ajout.nom}`.trim() || ajout.identifiant.trim(),
+        }
+      : null
     Object.assign(ajout, { identifiant: '', prenom: '', nom: '' })
     inviter.value = false
     await refresh()
@@ -342,19 +335,23 @@ async function changerDroit(id: number, cle: Cle, valeur: boolean) {
   }
 }
 
-// ── Nouveau lien ───────────────────────────────────────────────────────────────────────────
-const lienEnCours = ref<number | null>(null)
-async function nouveauLien(id: number, pour: string) {
-  lienEnCours.value = id
+// ── Renvoi d'une invitation ────────────────────────────────────────────────────────────────
+const renvoiEnCours = ref<number | null>(null)
+const { execute: renvoyer } = useApiActionById((id) => `${base}/${id}/lien`, {
+  method: 'POST',
+  errorMessages: { default: "L'invitation n'a pas pu être renvoyée" },
+  onSuccess: () => {
+    envoi.value = { parti: true, pour: renvoiPour.value }
+  },
+})
+const renvoiPour = ref('')
+async function renvoyerInvitation(id: number, pour: string) {
+  renvoiPour.value = pour
+  renvoiEnCours.value = id
   try {
-    const r = await $fetch<{ data: { lienInvitation: string } }>(`${base}/${id}/lien`, {
-      method: 'POST',
-    })
-    lienAfficher.value = { lien: r.data.lienInvitation, pour }
-  } catch {
-    toast.add({ title: "Le lien n'a pas pu être créé", color: 'error' })
+    await renvoyer(id)
   } finally {
-    lienEnCours.value = null
+    renvoiEnCours.value = null
   }
 }
 
