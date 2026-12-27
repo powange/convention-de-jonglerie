@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 
+import { oublierSessionDuCompte } from '#auth/server/utils/cache-session'
 import { schemaMotDePasse } from '#auth/shared/utils/regles-mot-de-passe'
 
 /**
@@ -9,6 +10,8 @@ import { schemaMotDePasse } from '#auth/shared/utils/regles-mot-de-passe'
  * Mêmes règles qu'app1 (server/api/profile/change-password.post.ts) : le mot de passe actuel est
  * exigé dès qu'il en existe un, et le nouveau suit les règles partagées du layer d'auth, celles
  * que l'interface affiche.
+ *
+ * Changer son mot de passe ferme les sessions ouvertes sur les autres appareils ; celle-ci suit.
  */
 const schema = z.object({
   currentPassword: z.string().optional(),
@@ -41,10 +44,14 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  await prisma.user.update({
+  const maj = await prisma.user.update({
     where: { id },
-    data: { password: await bcrypt.hash(newPassword, 12) },
+    data: { password: await bcrypt.hash(newPassword, 12), sessionVersion: { increment: 1 } },
+    select: { sessionVersion: true },
   })
+  oublierSessionDuCompte(id)
+  // Fusionné à la session en place : seule sa génération change.
+  await setUserSession(event, { sessionVersion: maj.sessionVersion } as never)
 
   return createSuccessResponse(
     { hasPassword: true },

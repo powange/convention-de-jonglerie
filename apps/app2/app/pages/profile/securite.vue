@@ -147,7 +147,10 @@ const regles = computed(() => evaluerReglesMotDePasse(etat.newPassword))
 const { execute: changer, loading } = useApiAction('/api/profile/change-password', {
   method: 'POST',
   body: () => ({ currentPassword: etat.currentPassword, newPassword: etat.newPassword }),
-  successMessage: { title: 'Mot de passe enregistré' },
+  successMessage: {
+    title: 'Mot de passe enregistré',
+    description: 'Vos autres appareils ont été déconnectés. Celui-ci reste connecté.',
+  },
   onSuccess: async () => {
     etat.currentPassword = ''
     etat.newPassword = ''
