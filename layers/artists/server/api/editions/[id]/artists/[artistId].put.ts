@@ -1,8 +1,17 @@
 import { z } from 'zod'
 
+import type { Identite } from '#core/server/utils/compte-tiers'
+
 import { coordonneesBancairesRecues } from '#artists/server/utils/coordonnees-bancaires-recues'
 import { remiseDeLaFacture } from '#artists/server/utils/remise-de-la-facture'
+import { exigerResponsablesDesignes } from '#artists/server/utils/responsables-designes'
 import { oublierSessionDuCompte } from '#auth/server/utils/cache-session'
+import {
+  comptesCorrigeables,
+  exigerCompteDesigne,
+  identiteAEcrire,
+  selectionTitulaire,
+} from '#core/server/utils/compte-tiers'
 import { misesAJourDuProfil } from '#core/server/utils/infos-personnelles'
 import { schemaAdresseEmail } from '#core/shared/utils/adresse-email'
 import { toCents } from '#core/shared/utils/money'
@@ -74,6 +83,9 @@ const updateArtistSchema = z.object({
   dropoffRequired: z.boolean().optional(),
   dropoffLocation: z.string().optional().nullable(),
   dropoffResponsibleId: z.number().int().positive().optional().nullable(),
+  // Leur adresse exacte, quand la personne vient d'être cherchée par elle.
+  pickupResponsibleEmail: z.string().trim().max(191).optional().nullable(),
+  dropoffResponsibleEmail: z.string().trim().max(191).optional().nullable(),
   // Champs utilisateur (modifiables uniquement si authProvider = MANUAL)
   userEmail: schemaAdresseEmail.optional(),
   userPrenom: z.string().min(1).optional(),
@@ -81,6 +93,8 @@ const updateArtistSchema = z.object({
   userPhone: z.string().optional().nullable(),
   // Relier l'artiste à un utilisateur existant (remplace l'utilisateur MANUAL)
   switchToUserId: z.number().int().positive().optional(),
+  /** L'adresse exacte par laquelle cet utilisateur a été trouvé. */
+  switchToUserEmail: z.string().trim().max(191).optional(),
 })
 
 // Vérification croisée d'un couple max/réel en fusionnant le payload et la valeur en base.
@@ -192,6 +206,13 @@ export default wrapApiHandler(
       }
     )
 
+    await exigerResponsablesDesignes({
+      editionId,
+      auteurId: user.id,
+      recu: validatedData,
+      enPlace: existingArtist,
+    })
+
     // Relier l'artiste à un utilisateur existant (remplace l'utilisateur MANUAL)
     if (validatedData.switchToUserId) {
       if (existingArtist.user.authProvider !== 'MANUAL') {
@@ -201,6 +222,13 @@ export default wrapApiHandler(
             "Le changement d'utilisateur n'est possible que pour les artistes créés manuellement",
         })
       }
+
+      await exigerCompteDesigne({
+        editionId,
+        auteurId: user.id,
+        userId: validatedData.switchToUserId,
+        adresse: validatedData.switchToUserEmail,
+      })
 
       // Vérifier que l'utilisateur cible existe
       const targetUser = await prisma.user.findUnique({
@@ -277,22 +305,40 @@ export default wrapApiHandler(
       !validatedData.switchToUserId &&
       existingArtist.user.authProvider === 'MANUAL'
     ) {
-      const userUpdateData: {
-        email?: string
-        prenom?: string
-        nom?: string
-        phone?: string | null
-      } = {}
-
-      if (validatedData.userEmail) userUpdateData.email = validatedData.userEmail
-      if (validatedData.userPrenom) userUpdateData.prenom = validatedData.userPrenom
-      if (validatedData.userNom) userUpdateData.nom = validatedData.userNom
-      if (validatedData.userPhone !== undefined) userUpdateData.phone = validatedData.userPhone
-
-      await prisma.user.update({
+      const compte = await prisma.user.findUniqueOrThrow({
         where: { id: existingArtist.user.id },
-        data: userUpdateData,
+        select: { ...selectionTitulaire, email: true, prenom: true, nom: true, phone: true },
       })
+      const corrigeable = (await comptesCorrigeables(editionId, [compte])).has(compte.id)
+      const userUpdateData: Identite & { email?: string } = identiteAEcrire(
+        compte,
+        {
+          prenom: validatedData.userPrenom,
+          nom: validatedData.userNom,
+          phone: validatedData.userPhone,
+        },
+        corrigeable
+      )
+
+      // La modale renvoie l'adresse à chaque enregistrement : seule une adresse DIFFÉRENTE en est
+      // une nouvelle.
+      if (
+        validatedData.userEmail &&
+        validatedData.userEmail.toLowerCase() !== compte.email.toLowerCase()
+      ) {
+        if (!corrigeable) {
+          throw createError({
+            status: 403,
+            message:
+              "L'adresse de ce compte ne peut plus être modifiée ici. La personne peut la changer depuis son profil.",
+          })
+        }
+        userUpdateData.email = validatedData.userEmail
+      }
+
+      if (Object.keys(userUpdateData).length) {
+        await prisma.user.update({ where: { id: compte.id }, data: userUpdateData })
+      }
     }
 
     // Régime et allergies vont au profil, qui fait foi. C'est un organisateur qui remplit :
@@ -368,6 +414,9 @@ export default wrapApiHandler(
             'userNom',
             'userPhone',
             'switchToUserId',
+            'switchToUserEmail',
+            'pickupResponsibleEmail',
+            'dropoffResponsibleEmail',
             'dietaryPreference',
             'allergies',
             'allergySeverity',

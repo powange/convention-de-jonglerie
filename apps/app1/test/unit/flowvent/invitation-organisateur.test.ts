@@ -46,6 +46,7 @@ const doublures = {
     'utils/quotas': { verifierAjout: vi.fn() },
     'utils/rate-limiter': { invitationRateLimiter: limiteur },
     'utils/organisateurs-evenement': {
+      exigerDroitsAccordables: vi.fn(),
       exigerGestionDesOrganisateurs: async () => ({ eventId: 3, userId: 1 }),
       organisateurDeLaRoute: async () => ({ id: 9, organizer: { userId: 7 } }),
       droitsEnBase: (d: unknown) => d,

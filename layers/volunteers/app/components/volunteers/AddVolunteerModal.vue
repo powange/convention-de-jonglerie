@@ -307,7 +307,7 @@ const { execute: executeAddVolunteer, loading: addLoading } = useApiAction(
   () => `/api/editions/${props.editionId}/volunteers/add-manually`,
   {
     method: 'POST',
-    body: () => ({ userId: selectedUser.value?.id }),
+    body: () => ({ userId: selectedUser.value?.id, email: selectedUser.value?.email }),
     silent: true,
     onSuccess: () => {
       emit('volunteer-added')

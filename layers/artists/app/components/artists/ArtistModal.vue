@@ -1179,9 +1179,11 @@ const buildBasePayload = () => ({
   pickupRequired: formData.value.pickupRequired,
   pickupLocation: formData.value.pickupLocation || null,
   pickupResponsibleId: formData.value.pickupResponsible?.id || null,
+  pickupResponsibleEmail: formData.value.pickupResponsible?.email || null,
   dropoffRequired: formData.value.dropoffRequired,
   dropoffLocation: formData.value.dropoffLocation || null,
   dropoffResponsibleId: formData.value.dropoffResponsible?.id || null,
+  dropoffResponsibleEmail: formData.value.dropoffResponsible?.email || null,
 })
 
 // Payload pour la modification (inclut les champs user si MANUAL)
@@ -1191,6 +1193,7 @@ const buildUpdatePayload = () => {
     if (existingUserMatch.value) {
       // Relier l'artiste à l'utilisateur existant
       payload.switchToUserId = existingUserMatch.value.id
+      payload.switchToUserEmail = existingUserMatch.value.email
     } else {
       payload.userEmail = formData.value.email
       payload.userPrenom = formData.value.prenom
@@ -1206,6 +1209,8 @@ const buildCreatePayload = () => {
   const payload: Record<string, unknown> = buildBasePayload()
   if (selectedUser.value) {
     payload.userId = selectedUser.value.id
+    // Le serveur vérifie qu'on a bien cherché cette personne par son adresse.
+    payload.email = selectedUser.value.email
   } else {
     payload.email = formData.value.email
     payload.prenom = formData.value.prenom

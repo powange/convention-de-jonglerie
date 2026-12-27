@@ -11,10 +11,13 @@ import { NotificationService } from '../../../../utils/notification-service'
 import {
   droitsEnBase,
   schemaDroits,
+  exigerDroitsAccordables,
   exigerGestionDesOrganisateurs,
 } from '../../../../utils/organisateurs-evenement'
 import { verifierAjout } from '../../../../utils/quotas'
 import { invitationRateLimiter } from '../../../../utils/rate-limiter'
+
+import type { CleDroit } from '../../../../../shared/modules-evenement'
 
 import { sanitizeEmail } from '#server/utils/validation-helpers'
 
@@ -37,7 +40,7 @@ const schema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  const { eventId, userId } = await exigerGestionDesOrganisateurs(event)
+  const { eventId, userId, droits: mesDroits } = await exigerGestionDesOrganisateurs(event)
   const resultat = schema.safeParse(await readBody(event))
   if (!resultat.success) {
     throw createError({
@@ -46,6 +49,10 @@ export default defineEventHandler(async (event) => {
     })
   }
   const { identifiant, prenom, nom, droits } = resultat.data
+  exigerDroitsAccordables(
+    mesDroits,
+    (Object.keys(droits) as CleDroit[]).filter((cle) => droits[cle])
+  )
   const estUneAdresse = identifiant.includes('@')
 
   // Le plafond de co-organisateurs de la formule du propriétaire (invitations en attente comprises),

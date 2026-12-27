@@ -83,10 +83,10 @@ describe('/api/conventions/[id]/organizers/history GET', () => {
       take: 200,
       include: {
         actor: {
-          select: { id: true, pseudo: true, profilePicture: true, email: true, emailHash: true },
+          select: { id: true, pseudo: true, profilePicture: true, emailHash: true },
         },
         targetUser: {
-          select: { id: true, pseudo: true, profilePicture: true, email: true, emailHash: true },
+          select: { id: true, pseudo: true, profilePicture: true, emailHash: true },
         },
       },
     })

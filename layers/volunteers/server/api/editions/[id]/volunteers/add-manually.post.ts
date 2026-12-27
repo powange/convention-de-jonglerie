@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { exigerCompteDesigne } from '#core/server/utils/compte-tiers'
 import { generateVolunteerQrCodeToken } from '#core/server/utils/token-generator'
 import { wrapApiHandler } from '#server/utils/api-helpers'
 import { requireAuth } from '#server/utils/auth-utils'
@@ -9,7 +10,9 @@ import { validateEditionId } from '#server/utils/validation-helpers'
 import { useVolunteerPorts } from '#server/volunteers/ports/registry'
 
 const bodySchema = z.object({
-  userId: z.number(),
+  userId: z.number().int().positive(),
+  /** L'adresse exacte par laquelle la personne a été trouvée. */
+  email: z.string().trim().max(191).optional(),
 })
 
 export default wrapApiHandler(
@@ -31,14 +34,18 @@ export default wrapApiHandler(
 
     const body = bodySchema.parse(await readBody(event))
 
+    await exigerCompteDesigne({
+      editionId,
+      auteurId: user.id,
+      userId: body.userId,
+      adresse: body.email,
+    })
+
     // Vérifier que l'utilisateur existe
     const targetUser = await fetchResourceOrFail(prisma.user, body.userId, {
       errorMessage: 'Utilisateur introuvable',
       select: {
         id: true,
-        nom: true,
-        prenom: true,
-        email: true,
         phone: true,
       },
     })
@@ -113,10 +120,7 @@ export default wrapApiHandler(
         id: true,
         status: true,
         user: {
-          select: {
-            ...userWithNameSelect,
-            email: true,
-          },
+          select: userWithNameSelect,
         },
       },
     })

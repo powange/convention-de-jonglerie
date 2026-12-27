@@ -25,6 +25,8 @@
           icon="i-heroicons-user"
           size="sm"
           class="w-full"
+          :readonly="fige(originalFirstName)"
+          :ui="fige(originalFirstName) ? { base: 'cursor-default' } : undefined"
           @update:model-value="$emit('update:firstName', $event)"
         />
       </div>
@@ -39,6 +41,8 @@
           icon="i-heroicons-user"
           size="sm"
           class="w-full"
+          :readonly="fige(originalLastName)"
+          :ui="fige(originalLastName) ? { base: 'cursor-default' } : undefined"
           @update:model-value="$emit('update:lastName', $event)"
         />
       </div>
@@ -90,6 +94,7 @@
           :model-value="phone"
           placeholder="06 12 34 56 78"
           size="sm"
+          :disabled="fige(originalPhone)"
           @update:model-value="$emit('update:phone', $event)"
         />
       </div>
@@ -100,7 +105,7 @@
 <script setup lang="ts">
 import EmailValidationInput from './EmailValidationInput.vue'
 
-defineProps<{
+const props = defineProps<{
   title: string
   firstName: string | null
   lastName: string | null
@@ -115,6 +120,15 @@ defineProps<{
   isEmailVerified?: boolean
   phone: string | null
   originalEmail: string
+  /**
+   * Ce que le compte porte déjà. Sur un compte en usage, une valeur présente ne se réécrit pas au
+   * guichet — le serveur l'ignorerait — et se montre donc en lecture seule ; une valeur absente se
+   * complète. Non fourni : le champ reste modifiable (téléphone d'un bénévole, propre à
+   * l'événement).
+   */
+  originalFirstName?: string | null
+  originalLastName?: string | null
+  originalPhone?: string | null
   userId: number
 }>()
 
@@ -124,6 +138,8 @@ defineEmits<{
   'update:email': [value: string | null]
   'update:phone': [value: string | null]
 }>()
+
+const fige = (dejaSurLeCompte?: string | null) => !!props.isEmailVerified && !!dejaSurLeCompte
 
 // Référence au composant de validation d'email pour accès externe
 const emailInput = ref<InstanceType<typeof EmailValidationInput> | null>(null)

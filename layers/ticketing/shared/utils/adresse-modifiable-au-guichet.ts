@@ -6,15 +6,11 @@
  * parfois une faute de frappe. Le guichet est l'endroit où l'on s'en aperçoit — la personne est
  * devant vous et vous lit son adresse.
  *
- * Il ne sert jamais à changer l'adresse de quelqu'un qui utilise déjà son compte. D'où la règle :
- * **tant que l'adresse n'est pas vérifiée, elle se corrige ; une fois vérifiée, elle est figée.**
- *
- * Cette règle n'est pas qu'une commodité, elle referme une porte. La connexion exige une adresse
- * vérifiée (`login.post.ts`) : un compte non vérifié n'est donc réclamé par personne, et en
- * corriger l'adresse ne prend le compte de personne. Un compte vérifié, lui, appartient à
- * quelqu'un — et comme la réinitialisation de mot de passe envoie son lien à l'adresse inscrite
- * sans rien exiger de plus, pouvoir la réécrire depuis le guichet revenait à pouvoir prendre le
- * compte. Le guichet est tenu, entre autres, par des bénévoles en créneau de contrôle d'accès.
+ * Il ne sert jamais à changer l'adresse de quelqu'un qui utilise déjà son compte, ni celle d'une
+ * personne que d'autres événements connaissent aussi. D'où la règle : **l'adresse se corrige tant
+ * que le compte n'a jamais servi et n'appartient qu'à cet événement ; ensuite, elle est figée.**
+ * C'est le serveur qui l'établit (`comptesCorrigeables`, layers/core) : ici on ne reçoit que sa
+ * réponse, `corrigeable`.
  *
  * ⚠️ Ce fichier ne doit rien importer : il est chargé tel quel par les tests unitaires, hors Nuxt.
  */
@@ -23,16 +19,17 @@
 export interface CompteVise {
   id: number
   email: string
-  isEmailVerified: boolean
+  /** Jamais activé, et rattaché à ce seul événement. */
+  corrigeable: boolean
 }
 
 /** Le verdict, pour un compte et une adresse soumise. */
 export type VerdictDAdresse =
   /** L'adresse soumise est celle du compte : il n'y a rien à écrire. */
   | { decision: 'inchangee' }
-  /** L'adresse diffère et le compte n'est pas vérifié : la correction est légitime. */
+  /** L'adresse diffère et le compte n'a jamais servi : la correction est légitime. */
   | { decision: 'corrigeable' }
-  /** L'adresse diffère et le compte est vérifié : on refuse. */
+  /** L'adresse diffère et le compte ne nous appartient pas : on refuse. */
   | { decision: 'figee' }
 
 /**
@@ -61,14 +58,14 @@ export function verdictDAdresse(
     return { decision: 'inchangee' }
   }
   if (memeAdresse(adresseSoumise, compte.email)) return { decision: 'inchangee' }
-  return compte.isEmailVerified ? { decision: 'figee' } : { decision: 'corrigeable' }
+  return { decision: compte.corrigeable ? 'corrigeable' : 'figee' }
 }
 
 /**
  * Les comptes qui refusent la réécriture, parmi ceux qu'un appel vise.
  *
  * Rendus tels quels plutôt que sous forme d'un booléen : l'appelant a besoin de NOMMER ce qui
- * bloque. « L'adresse de ce compte est déjà vérifiée » se comprend au comptoir ; « opération
+ * bloque. « L'adresse de ce compte ne se modifie plus ici » se comprend au comptoir ; « opération
  * refusée » envoie chercher quelqu'un.
  */
 export function comptesQuiRefusent(

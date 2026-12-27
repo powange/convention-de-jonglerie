@@ -99,7 +99,7 @@
                     @click="renvoyerInvitation(o.id, nom(o.compte))"
                   />
                 </UTooltip>
-                <UTooltip v-if="liste.peutGerer" text="Retirer de l'équipe">
+                <UTooltip v-if="liste.peutGerer && peutRetirer(o)" text="Retirer de l'équipe">
                   <UButton
                     icon="i-heroicons-user-minus"
                     color="error"
@@ -111,14 +111,27 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2 sm:pl-13">
-              <USwitch
+              <UTooltip
                 v-for="d in DROITS"
                 :key="d.cle"
-                :model-value="o.droits[d.cle]"
-                :label="d.libelle"
-                :disabled="!liste.peutGerer || droitEnCours === o.id"
-                @update:model-value="(v: boolean) => changerDroit(o.id, d.cle, v)"
-              />
+                :text="raisonDuBlocage(o, d.cle)"
+                :disabled="!raisonDuBlocage(o, d.cle)"
+              >
+                <!-- L'enveloppe reçoit le survol : un interrupteur désactivé ne l'émet pas. -->
+                <span>
+                  <USwitch
+                    :model-value="o.droits[d.cle]"
+                    :label="d.libelle"
+                    :disabled="
+                      !liste.peutGerer || droitEnCours === o.id || !!raisonDuBlocage(o, d.cle)
+                    "
+                    @update:model-value="(v: boolean) => changerDroit(o.id, d.cle, v)"
+                  />
+                </span>
+              </UTooltip>
+              <p v-if="noteSurLesDroits(o)" class="w-full text-sm text-muted">
+                {{ noteSurLesDroits(o) }}
+              </p>
             </div>
           </li>
           <li v-if="!liste.organisateurs.length" class="py-4 text-sm text-muted">
@@ -169,7 +182,10 @@
                 :key="d.cle"
                 v-model="ajout.droits[d.cle]"
                 :label="d.libelle"
-                :description="d.description"
+                :description="
+                  liste.accordables[d.cle] ? d.description : 'Vous n\'avez pas ce droit vous-même.'
+                "
+                :disabled="!liste.accordables[d.cle]"
               />
             </div>
           </UFormField>
@@ -226,6 +242,11 @@ interface Compte {
 }
 interface Liste {
   peutGerer: boolean
+  /** Les droits que cette personne peut donner ou retirer. */
+  accordables: Record<Cle, boolean>
+  /** Propriétaire ou administrateur : aucune des limites ci-dessous. */
+  toutPouvoir: boolean
+  moi: number
   proprietaire: Compte
   organisateurs: { id: number; compte: Compte; droits: Record<Cle, boolean> }[]
 }
@@ -234,11 +255,10 @@ interface Liste {
 const DROITS = droitsProposes()
 
 /** Un nouvel organisateur : les bénévoles seulement, comme avant l'arrivée des autres modules. */
-function droitsParDefaut(): Record<Cle, boolean> {
-  return Object.fromEntries(DROITS.map((d) => [d.cle, d.cle === 'benevoles'])) as Record<
-    Cle,
-    boolean
-  >
+function droitsParDefaut(accordables?: Record<Cle, boolean>): Record<Cle, boolean> {
+  return Object.fromEntries(
+    DROITS.map((d) => [d.cle, d.cle === 'benevoles' && !!accordables?.[d.cle]])
+  ) as Record<Cle, boolean>
 }
 
 const route = useRoute()
@@ -248,6 +268,29 @@ const toast = useToast()
 const confirmation = useConfirmation()
 
 const { data: liste, error: erreur, refresh } = await useFetch<Liste>(base)
+
+type Organisateur = Liste['organisateurs'][number]
+const cEstMoi = (o: Organisateur) => !liste.value?.toutPouvoir && o.compte.id === liste.value?.moi
+
+/** Pourquoi cet interrupteur ne se change pas ; vide s'il se change (ou si l'on ne gère rien). */
+function raisonDuBlocage(o: Organisateur, cle: Cle): string {
+  if (!liste.value?.peutGerer) return ''
+  if (cEstMoi(o)) return 'Vous ne pouvez pas modifier vos propres droits.'
+  return liste.value.accordables[cle] ? '' : "Vous n'avez pas ce droit vous-même."
+}
+
+/** La même raison en toutes lettres : sur un téléphone, une infobulle ne s'ouvre pas. */
+function noteSurLesDroits(o: Organisateur): string {
+  if (!liste.value?.peutGerer) return ''
+  if (cEstMoi(o)) return 'Vos droits se règlent auprès du propriétaire ou d’un autre organisateur.'
+  return DROITS.some((d) => !liste.value!.accordables[d.cle])
+    ? 'Les droits grisés sont ceux que vous n’avez pas vous-même.'
+    : ''
+}
+
+/** Retirer quelqu'un lui ôte tous ses droits : il faut les avoir. Chacun peut quitter l'équipe. */
+const peutRetirer = (o: Organisateur) =>
+  cEstMoi(o) || DROITS.every((d) => !o.droits[d.cle] || !!liste.value?.accordables[d.cle])
 
 const nom = (c: Compte) => [c.prenom, c.nom].filter(Boolean).join(' ') || c.pseudo
 
@@ -274,7 +317,7 @@ const ajout = reactive({
   identifiant: '',
   prenom: '',
   nom: '',
-  droits: droitsParDefaut(),
+  droits: droitsParDefaut(liste.value?.accordables),
 })
 const inviter = ref(false)
 

@@ -18,10 +18,10 @@ export default wrapApiHandler(
       take: 200,
       include: {
         actor: {
-          select: { id: true, pseudo: true, profilePicture: true, email: true, emailHash: true },
+          select: { id: true, pseudo: true, profilePicture: true, emailHash: true },
         },
         targetUser: {
-          select: { id: true, pseudo: true, profilePicture: true, email: true, emailHash: true },
+          select: { id: true, pseudo: true, profilePicture: true, emailHash: true },
         },
       },
     })
@@ -37,14 +37,12 @@ export default wrapApiHandler(
       actor: h.actor && {
         id: h.actor.id,
         pseudo: h.actor.pseudo,
-        email: h.actor.email,
         emailHash: h.actor.emailHash,
         profilePicture: h.actor.profilePicture,
       },
       targetUser: h.targetUser && {
         id: h.targetUser.id,
         pseudo: h.targetUser.pseudo,
-        email: h.targetUser.email,
         emailHash: h.targetUser.emailHash,
         profilePicture: h.targetUser.profilePicture,
       },
