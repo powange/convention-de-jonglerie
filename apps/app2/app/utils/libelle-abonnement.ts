@@ -12,8 +12,8 @@ export function libelleFormuleAbonnement(cleFormule: string | null | undefined, 
 }
 
 /**
- * Les plafonds d'une formule en clair : « 1 événement en cours · 75 bénévoles · 20 artistes ·
- * 3 co-organisateurs par événement ». Formule inconnue ou absente : la gratuite.
+ * Les plafonds d'une formule en clair : « 2 événements en cours · 75 bénévoles · 40 artistes ·
+ * 10 co-organisateurs par événement ». Formule inconnue ou absente : la gratuite.
  */
 export function libellePlafondsFormule(cleFormule: string | null | undefined) {
   const f = definitionFormule(cleFormule) ?? definitionFormule(FORMULE_GRATUITE)!

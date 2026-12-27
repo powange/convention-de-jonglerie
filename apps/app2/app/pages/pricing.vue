@@ -122,7 +122,7 @@
             v-else-if="f.cle === FORMULE_MISE_EN_AVANT"
             color="primary"
             variant="subtle"
-            label="Le plus choisi"
+            label="Recommandé"
           />
         </div>
         <p class="text-sm text-muted">{{ f.accroche }}</p>
@@ -410,12 +410,12 @@ const FAQ = [
   {
     label: 'Que se passe-t-il si je dépasse ma formule ?',
     content:
-      'Une marge de 10 % vous laisse finir sereinement, puis les nouveaux ajouts demandent la formule supérieure. Rien de ce qui existe n’est retiré ni bloqué : vous continuez à planifier, nourrir et payer tout le monde.',
+      'Pour les limites de 10 et plus, une marge de 10 % vous laisse finir sereinement ; les plus petites n’en ont pas. Ensuite, les nouveaux ajouts demandent la formule supérieure. Rien de ce qui existe n’est retiré ni bloqué : vous continuez à planifier, nourrir et payer tout le monde.',
   },
   {
     label: 'Les candidats comptent-ils ?',
     content:
-      'Non. Seuls les bénévoles que vous acceptez et les artistes que vous ajoutez à l’événement comptent. Recevez autant de candidatures que vous voulez.',
+      'Non. Seuls les bénévoles que vous acceptez et les artistes que vous ajoutez à l’événement comptent. Dans une troupe, chaque artiste compte pour un. Recevez autant de candidatures que vous voulez.',
   },
   {
     label: 'Mon événement est passé. Compte-t-il encore ?',

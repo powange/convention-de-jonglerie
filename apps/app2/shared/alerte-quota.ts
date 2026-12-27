@@ -12,9 +12,15 @@ export type PalierAlerte = 'alerte' | 'plein'
 
 const RANG: Record<PalierAlerte, number> = { alerte: 1, plein: 2 }
 
+/**
+ * En dessous, pas de courriel : avec 2 co-organisateurs permis, « limite atteinte » partirait dès le
+ * deuxième ajout, sans rien apprendre à qui vient de l'inviter. La jauge et le refus suffisent.
+ */
+export const PLAFOND_MINIMAL_ALERTE = 5
+
 /** Le palier franchi par cet usage : `plein` à la limite, `alerte` dès 80 %, sinon `null`. */
 export function palierAlerte(usage: number, plafond: number | null): PalierAlerte | null {
-  if (plafond === null || plafond <= 0) return null
+  if (plafond === null || plafond < PLAFOND_MINIMAL_ALERTE) return null
   if (usage >= plafond) return 'plein'
   if (usage >= Math.ceil(plafond * 0.8)) return 'alerte'
   return null

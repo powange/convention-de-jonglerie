@@ -41,8 +41,15 @@ describe('Flowvent — alerte de plafond', () => {
     expect(a.palierAlerte(60, 75)).toBe('alerte')
     expect(a.palierAlerte(75, 75)).toBe('plein')
     expect(a.palierAlerte(80, 75)).toBe('plein')
-    expect(a.palierAlerte(1, 1)).toBe('plein')
     expect(a.palierAlerte(1000, null)).toBeNull()
+  })
+
+  it("n'écrit pas pour un très petit plafond", () => {
+    // Découverte : 2 co-organisateurs, le courriel partait dès les premiers ajouts.
+    expect(a.palierAlerte(1, 1)).toBeNull()
+    expect(a.palierAlerte(2, 2)).toBeNull()
+    expect(a.palierAlerte(4, 5)).toBe('alerte')
+    expect(a.palierAlerte(5, 5)).toBe('plein')
   })
 
   it("n'écrit qu'en montant d'un palier", () => {
