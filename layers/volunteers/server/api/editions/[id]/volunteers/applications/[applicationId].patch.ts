@@ -276,25 +276,17 @@ export default wrapApiHandler(
       updateData.acceptanceNote = parsed.note
     }
 
-    // Si on remet en attente ou on rejette, supprimer les assignations d'équipes et de CRÉNEAUX,
-    // les repas et la validation d'entrée
-    if (target === 'PENDING' || target === 'REJECTED') {
-      /*
-       * Les équipes ET les conversations qui en découlent tombent ENSEMBLE.
-       *
-       * Le nettoyage vidait `teamAssignments` sans rien dire à la messagerie : un bénévole refusé
-       * quittait ses équipes mais gardait l'accès à leurs conversations, et au fil où se discutait
-       * la candidature qu'on venait de refuser. Il pouvait y lire et y écrire.
-       *
-       * D'où la transaction : « plus d'affectation » et « plus de conversation » sont le même fait,
-       * et les séparer laisserait une fenêtre où l'un est vrai sans l'autre. Elle ne couvre que ces
-       * deux-là — les repas passent par un port qui n'accepte pas de transaction, et les élargir
-       * demanderait de rouvrir ce contrat.
-       *
-       * Le retrait est déplacé ici depuis `updateData` pour cette raison : imbriqué dans l'update,
-       * il n'aurait pas été joignable par la même transaction.
-       */
-      await prisma.$transaction(async (tx) => {
+    /*
+     * Quitter l'équipe est UN fait : équipes, conversations, repas, créneaux et statut tombent
+     * ensemble, ou rien ne bouge. Écrits à la suite, un incident au milieu laissait un bénévole
+     * toujours « accepté », mais sans équipe ni créneau.
+     */
+    const updated = await prisma.$transaction(async (tx) => {
+      // Si on remet en attente ou on rejette, supprimer les assignations d'équipes et de CRÉNEAUX,
+      // les repas et la validation d'entrée
+      if (target === 'PENDING' || target === 'REJECTED') {
+        // Les conversations suivent les équipes : un bénévole refusé gardait l'accès à leurs fils,
+        // et pouvait y lire et y écrire.
         const anciennesEquipes = await tx.applicationTeamAssignment.findMany({
           where: { applicationId },
           select: { teamId: true },
@@ -318,57 +310,55 @@ export default wrapApiHandler(
           userId: application.userId,
           tx,
         })
-      })
 
-      // Réinitialiser la validation d'entrée
-      updateData.entryValidated = false
-      updateData.entryValidatedAt = null
-      updateData.entryValidatedBy = null
-      // Supprimer les sélections de repas
-      await useVolunteerPorts().meals.deleteVolunteerMealSelections(applicationId)
+        // Réinitialiser la validation d'entrée
+        updateData.entryValidated = false
+        updateData.entryValidatedAt = null
+        updateData.entryValidatedBy = null
+        // Supprimer les sélections de repas
+        await useVolunteerPorts().meals.deleteVolunteerMealSelections(applicationId, tx)
 
-      /**
-       * Les affectations aux CRÉNEAUX, que ce nettoyage oubliait.
-       *
-       * Il retirait les équipes, les repas et la validation d'entrée — trois choses — et laissait
-       * les créneaux : une candidature refusée gardait donc son planning. Deux lignes de la
-       * production étaient dans ce cas. Le danger n'est pas le planning lui-même : c'est qu'un
-       * créneau d'une équipe de CONTRÔLE D'ACCÈS ouvre le droit de valider et d'annuler des
-       * entrées. Une personne refusée aurait tenu la porte.
-       *
-       * Ce sont deux tables distinctes : `teamAssignments` appartient à la candidature,
-       * `VolunteerAssignment` est rattachée à l'utilisateur et au créneau — d'où la suppression
-       * séparée, et d'où l'oubli. Les demandes d'échange qui les visaient tombent avec elles
-       * (`onDelete: Cascade`), ce qui est le comportement voulu : un échange portant sur une
-       * affectation qui n'existe plus n'a pas de sens.
-       */
-      await prisma.volunteerAssignment.deleteMany({
-        where: {
-          userId: application.userId,
-          timeSlot: { eventId: editionId },
-        },
-      })
-    }
+        /**
+         * Les affectations aux CRÉNEAUX, que ce nettoyage oubliait.
+         *
+         * Une candidature refusée gardait son planning. Le danger n'est pas le planning lui-même :
+         * c'est qu'un créneau d'une équipe de CONTRÔLE D'ACCÈS ouvre le droit de valider et
+         * d'annuler des entrées. Une personne refusée aurait tenu la porte.
+         *
+         * Ce sont deux tables distinctes : `teamAssignments` appartient à la candidature,
+         * `VolunteerAssignment` est rattachée à l'utilisateur et au créneau — d'où la suppression
+         * séparée, et d'où l'oubli. Les demandes d'échange qui les visaient tombent avec elles
+         * (`onDelete: Cascade`), ce qui est le comportement voulu : un échange portant sur une
+         * affectation qui n'existe plus n'a pas de sens.
+         */
+        await tx.volunteerAssignment.deleteMany({
+          where: {
+            userId: application.userId,
+            timeSlot: { eventId: editionId },
+          },
+        })
+      }
 
-    const updated = await prisma.editionVolunteerApplication.update({
-      where: { id: applicationId },
-      data: updateData,
-      select: {
-        id: true,
-        status: true,
-        decidedAt: true,
-        acceptanceNote: true,
-        teamAssignments: {
-          select: {
-            team: {
-              select: {
-                id: true,
-                name: true,
+      return tx.editionVolunteerApplication.update({
+        where: { id: applicationId },
+        data: updateData,
+        select: {
+          id: true,
+          status: true,
+          decidedAt: true,
+          acceptanceNote: true,
+          teamAssignments: {
+            select: {
+              team: {
+                select: {
+                  id: true,
+                  name: true,
+                },
               },
             },
           },
         },
-      },
+      })
     })
 
     // Si on accepte le bénévole, créer automatiquement ses sélections de repas

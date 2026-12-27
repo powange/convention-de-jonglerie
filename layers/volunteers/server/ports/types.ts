@@ -274,8 +274,11 @@ export interface MealsPort {
   getCateringMealsForDate(editionId: number, targetDate: string): Promise<CateringMeal[]>
   /** Crée automatiquement les sélections de repas d'un bénévole accepté. */
   createVolunteerMealSelections(volunteerId: number, editionId: number): Promise<void>
-  /** Supprime toutes les sélections de repas d'un bénévole. */
-  deleteVolunteerMealSelections(volunteerId: number): Promise<void>
+  /**
+   * Supprime toutes les sélections de repas d'un bénévole. `tx` : à fournir quand la suppression
+   * fait partie d'un tout (un refus), sans quoi elle survivrait à son annulation.
+   */
+  deleteVolunteerMealSelections(volunteerId: number, tx?: PrismaTransaction): Promise<void>
 }
 
 /**

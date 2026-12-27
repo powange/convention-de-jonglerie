@@ -50,6 +50,8 @@ vi.mock('#server/utils/notification-service', () => ({
 import modifier from '../../../../../../../layers/volunteers/server/api/editions/[id]/volunteers/applications/[applicationId].patch'
 import { global } from '../../../globales-nitro'
 
+import { safeNotify } from '#server/utils/notification-service'
+
 const prismaMock = (globalThis as any).prisma
 
 /**
@@ -123,6 +125,56 @@ describe('le refus d’une candidature nettoie les créneaux', () => {
       })
     })
   }
+
+  /**
+   * Tout ou rien. La transaction reçoit ici un client DISTINCT de `prisma` : une écriture qui
+   * passerait encore par `prisma` survivrait à une annulation, et ce test la verrait.
+   */
+  for (const [depuis, cible] of [
+    ['PENDING', 'REJECTED'],
+    ['ACCEPTED', 'PENDING'],
+  ] as const) {
+    it(`écrit tout dans une seule transaction de ${depuis} à ${cible}`, async () => {
+      candidature(depuis)
+      global.readBody = vi.fn().mockResolvedValue({ status: cible })
+      const tx = {
+        applicationTeamAssignment: {
+          findMany: vi.fn().mockResolvedValue([{ teamId: 'bar' }]),
+          deleteMany: vi.fn(),
+        },
+        volunteerAssignment: { deleteMany: vi.fn() },
+        editionVolunteerApplication: {
+          update: vi.fn().mockResolvedValue({ id: 5, status: cible, teamAssignments: [] }),
+        },
+      }
+      prismaMock.$transaction.mockImplementation((travail: any) => travail(tx))
+
+      await modifier(evenement as any)
+
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(1)
+      expect(tx.applicationTeamAssignment.deleteMany).toHaveBeenCalledTimes(1)
+      expect(tx.volunteerAssignment.deleteMany).toHaveBeenCalledTimes(1)
+      expect(tx.editionVolunteerApplication.update.mock.calls[0]![0].data).toMatchObject({
+        status: cible,
+        entryValidated: false,
+      })
+      expect(mockSupprimerRepas).toHaveBeenCalledWith(5, tx)
+      expect(mockRetirerDesEquipes).toHaveBeenCalledWith(expect.objectContaining({ tx }))
+      expect(mockRetirerDesOrganisateurs).toHaveBeenCalledWith(expect.objectContaining({ tx }))
+
+      expect(prismaMock.applicationTeamAssignment.deleteMany).not.toHaveBeenCalled()
+      expect(prismaMock.volunteerAssignment.deleteMany).not.toHaveBeenCalled()
+      expect(prismaMock.editionVolunteerApplication.update).not.toHaveBeenCalled()
+    })
+  }
+
+  it('ne prévient personne quand l’enregistrement échoue', async () => {
+    global.readBody = vi.fn().mockResolvedValue({ status: 'REJECTED' })
+    prismaMock.editionVolunteerApplication.update.mockRejectedValue(new Error('base coupée'))
+
+    await expect(modifier(evenement as any)).rejects.toThrow('base coupée')
+    expect(safeNotify).not.toHaveBeenCalled()
+  })
 
   it('ne touche pas aux créneaux des AUTRES éditions', async () => {
     candidature('PENDING')

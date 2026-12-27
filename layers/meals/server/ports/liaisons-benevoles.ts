@@ -245,8 +245,8 @@ export function portsBenevolesDesRepas(): Pick<VolunteerPorts, 'ticketing' | 'ar
         mealsService.getCateringMealsForDate(editionId, targetDate),
       createVolunteerMealSelections: (volunteerId, editionId) =>
         mealsService.createVolunteerMealSelections(volunteerId, editionId),
-      deleteVolunteerMealSelections: (volunteerId) =>
-        mealsService.deleteVolunteerMealSelections(volunteerId),
+      deleteVolunteerMealSelections: (volunteerId, tx) =>
+        mealsService.deleteVolunteerMealSelections(volunteerId, tx),
     },
   }
 }

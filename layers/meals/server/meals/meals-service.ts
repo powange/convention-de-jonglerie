@@ -5,6 +5,7 @@
 //
 // NB : les sélections artistes (ArtistMealSelection) et la billetterie sont gérées par d'autres
 // ports (ArtistsPort, TicketingPort) ; ce service ne traite que la part bénévole + définitions de repas.
+import type { PrismaTransaction } from '#server/types/prisma-helpers'
 import type {
   MealToggle,
   MealUpdateInput,
@@ -673,8 +674,11 @@ export async function createVolunteerMealSelections(
 }
 
 /** Supprime toutes les sélections de repas d'un bénévole. (ex-util.) */
-export async function deleteVolunteerMealSelections(volunteerId: number): Promise<void> {
-  await prisma.volunteerMealSelection.deleteMany({ where: { volunteerId } })
+export async function deleteVolunteerMealSelections(
+  volunteerId: number,
+  tx?: PrismaTransaction
+): Promise<void> {
+  await (tx ?? prisma).volunteerMealSelection.deleteMany({ where: { volunteerId } })
 }
 
 /**
