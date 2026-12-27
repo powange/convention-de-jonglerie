@@ -456,6 +456,7 @@ import type { AdresseTrouvee } from '~/components/evenement/RechercheAdresse.vue
 import { useEditionStore } from '~/stores/editions'
 
 import { versChampLocal } from '#core/shared/utils/fuseau-edition'
+import { FIN_AVANT_DEBUT, finApresDebut, FUSEAU_PAR_DEFAUT } from '#shared/dates-evenement'
 
 definePageMeta({ middleware: ['subscription'] })
 
@@ -503,8 +504,6 @@ const {
 } = await useFetch<{ event: Evenement; droits: Droits }>(`/api/events/${refEvenement}`)
 const evenement = computed(() => data.value?.event)
 const droits = computed(() => data.value?.droits)
-
-const FUSEAU_PAR_DEFAUT = 'Europe/Paris'
 
 function etatDepuis(e: Evenement | undefined) {
   const fuseau = e?.timezone || FUSEAU_PAR_DEFAUT
@@ -570,9 +569,7 @@ const erreurContact = computed(() =>
     ? 'Adresse e-mail invalide'
     : undefined
 )
-const erreurFin = computed(() =>
-  etat.debut && etat.fin && etat.fin < etat.debut ? 'La fin doit suivre le début' : undefined
-)
+const erreurFin = computed(() => (finApresDebut(etat) ? undefined : FIN_AVANT_DEBUT))
 
 /**
  * Une adresse choisie dans la recherche remplit tous les champs du lieu, coordonnées comprises (le

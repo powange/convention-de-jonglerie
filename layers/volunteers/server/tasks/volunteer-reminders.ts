@@ -28,14 +28,15 @@ export default defineTask({
        * créneaux les plus décalés ne seraient jamais chargés et leurs bénévoles ne recevraient
        * aucun rappel, sans que rien n'apparaisse dans les journaux.
        *
+       * ⚠️ Aucune condition sur la date de fin de l'événement : elle est facultative, et une date
+       * absente ne passe aucune comparaison — ces bénévoles ne recevaient alors jamais de rappel.
+       * Un créneau de démontage, après la fin annoncée, se rappelle aussi. La fenêtre sur le début
+       * du créneau borne déjà la requête.
+       *
        * Le filtre fin reste en mémoire : c'est lui qui applique le retard créneau par créneau.
        */
       const allSlots = await prisma.volunteerTimeSlot.findMany({
         where: {
-          // Étape 0bis : endDate porté par Event (plus de traversée Edition)
-          event: {
-            endDate: { gte: now },
-          },
           startDateTime: {
             gte: new Date(reminderStart.getTime() - MARGE_RETARD_MS),
             lte: new Date(reminderEnd.getTime() + MARGE_RETARD_MS),
