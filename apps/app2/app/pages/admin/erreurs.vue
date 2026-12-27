@@ -29,6 +29,8 @@
       @select="ouvrir"
     >
       <template #date-cell="{ row }">{{ dateHeure(row.original.createdAt) }}</template>
+      <!-- 0 : un signalement de la politique de contenu, qui n'est pas une réponse HTTP. -->
+      <template #statusCode-cell="{ row }">{{ row.original.statusCode || '—' }}</template>
       <template #erreur-cell="{ row }">
         <p class="max-w-xl truncate font-medium">{{ row.original.message }}</p>
         <p class="max-w-xl truncate font-mono text-xs text-muted">
@@ -193,7 +195,7 @@ const lignesDuDetail = computed(() => {
   return [
     { libelle: 'Date', valeur: dateHeure(e.createdAt) },
     { libelle: 'Adresse', valeur: `${e.method} ${e.path}` },
-    { libelle: 'Code', valeur: String(e.statusCode) },
+    { libelle: 'Code', valeur: String(e.statusCode || '—') },
     { libelle: 'Type', valeur: e.errorType },
     { libelle: 'Compte', valeur: e.user?.pseudo },
     { libelle: 'Page', valeur: e.referer },
