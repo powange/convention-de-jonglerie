@@ -18,11 +18,19 @@ const proprietaire = `olive-${suffixe}@example.com`
 const invitee = `camille-${suffixe}@example.com`
 const NOM = `Festival du parcours ${suffixe}`
 
-/** Ce que l'application a écrit de faux pendant le parcours : erreurs de page et réponses 5xx. */
+/** Ce que l'application a écrit de faux pendant le parcours : erreurs de page, réponses 5xx, signalements. */
 const anomalies: string[] = []
 
 async function nouvellePage(browser: Browser): Promise<Page> {
   const page = await (await browser.newContext()).newPage()
+  // La politique de contenu ne bloque rien, elle signale : un signalement compte comme une anomalie.
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.error(
+        `[politique de contenu] ${e.effectiveDirective} : ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`
+      )
+    })
+  })
   page.on('pageerror', (e) => anomalies.push(`${page.url()} : ${e.message}`))
   page.on('console', (m) => {
     // Un refus attendu (404 d'une page fermée) s'écrit aussi en console : la réponse est jugée plus bas.
