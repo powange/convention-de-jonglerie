@@ -45,19 +45,29 @@ export function codeHttpDe(erreur: unknown): number {
   return Number.isInteger(code) && code >= 100 && code < 600 ? code : 500
 }
 
-/** L'erreur d'origine : `wrapApiHandler` la garde dans `cause` sous un message neutre. */
+/**
+ * L'erreur d'origine : `wrapApiHandler` la garde dans `cause` sous un message neutre.
+ *
+ * On s'arrête à celle de Prisma : sa propre cause est un objet interne du pilote, sans pile ni nom,
+ * et l'on y perdrait le code de l'erreur.
+ */
 export function erreurDOrigine(erreur: unknown): ErreurLisible {
-  let courante = erreur
-  const vues = new Set<unknown>()
-  while (courante && typeof courante === 'object' && !vues.has(courante)) {
-    vues.add(courante)
-    const cause = (courante as ErreurLisible).cause
-    if (!cause || typeof cause !== 'object') break
-    courante = cause
+  if (!(erreur instanceof Error)) {
+    return erreur && typeof erreur === 'object'
+      ? (erreur as ErreurLisible)
+      : { message: String(erreur) }
   }
-  return courante && typeof courante === 'object'
-    ? (courante as ErreurLisible)
-    : { message: String(courante) }
+  let courante: Error = erreur
+  const vues = new Set<unknown>([courante])
+  while (
+    !courante.name.startsWith('PrismaClient') &&
+    courante.cause instanceof Error &&
+    !vues.has(courante.cause)
+  ) {
+    courante = courante.cause
+    vues.add(courante)
+  }
+  return courante as ErreurLisible
 }
 
 /** Retire d'un texte d'erreur ce qui peut identifier quelqu'un ou ouvrir un accès. */

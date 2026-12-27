@@ -155,8 +155,13 @@ const colonnes: TableColumn<Erreur>[] = [
   { id: 'etat', header: 'État' },
 ]
 
+// Fuseau fixe : le serveur, en UTC, et le navigateur doivent écrire la même heure.
 const dateHeure = (d: string) =>
-  new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' })
+  new Date(d).toLocaleString('fr-FR', {
+    dateStyle: 'short',
+    timeStyle: 'medium',
+    timeZone: 'Europe/Paris',
+  })
 
 const detailOuvert = ref(false)
 const detail = ref<Detail | null>(null)

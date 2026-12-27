@@ -102,6 +102,23 @@ describe("Flowvent — journal d'erreurs", () => {
     expect(JSON.stringify(ligne())).not.toMatch(/hache|Camille/)
   })
 
+  it("garde le nom, la pile et le code d'une erreur Prisma, sans descendre dans sa cause", async () => {
+    // Forme relevée en conditions réelles : la cause est un objet du pilote, pas une erreur.
+    const prisma = Object.assign(new Error('Invalid `x` invocation:\n\nTable absente'), {
+      name: 'PrismaClientKnownRequestError',
+      code: 'P2021',
+      cause: { originalCode: '1146', message: 'interne' },
+    })
+    const erreur = Object.assign(new Error('Erreur serveur'), { statusCode: 500, cause: prisma })
+    await journal.consignerErreur(erreur, { event: requete() })
+    expect(ligne()).toMatchObject({
+      message: 'x : Table absente',
+      errorType: 'PrismaClientKnownRequestError',
+      prismaDetails: { code: 'P2021', modele: null },
+    })
+    expect(ligne().stack).toMatch(/^\s+at /)
+  })
+
   it('expurge les textes : courriels, paramètres d’adresse, valeurs en double, jetons', () => {
     expect(journal.texteSansDonnees('Envoi à camille@exemple.fr refusé')).toBe(
       'Envoi à …@exemple.fr refusé'
