@@ -2,6 +2,7 @@ import { filtreDesEquipesVisibles, VUE_DE_CANDIDATURE } from '../../../../utils/
 
 import { wrapApiHandler } from '#server/utils/api-helpers'
 import { optionalAuth } from '#server/utils/auth-utils'
+import { benevolatPublie, estDeLOrganisation } from '#server/utils/evenement-publie'
 import { validateEditionId } from '#server/utils/validation-helpers'
 import { useVolunteerPorts } from '#server/volunteers/ports/registry'
 import { isAcceptedVolunteer } from '#volunteers/server/utils/permissions/volunteer-permissions'
@@ -124,6 +125,20 @@ export default wrapApiHandler(
     // même d'avoir postulé. Mais « ouvert » ne veut pas dire « tout » — les équipes marquées
     // invisibles aux bénévoles sont écartées ici, et non dans le navigateur comme auparavant.
     const utilisateur = optionalAuth(event)
+
+    // Tant que le bénévolat n'est pas publié, seuls le lisent ceux qui sont déjà de l'événement :
+    // organisation, et personnes qui y ont candidaté. Pour les autres, un numéro inconnu.
+    const lisible =
+      (await benevolatPublie(editionId)) ||
+      (!!utilisateur &&
+        ((await estDeLOrganisation(event, editionId, utilisateur.id)) ||
+          !!(await prisma.editionVolunteerApplication.findFirst({
+            where: { eventId: editionId, userId: utilisateur.id },
+            select: { id: true },
+          }))))
+    if (!lisible) {
+      throw createError({ status: 404, message: 'Édition non trouvée' })
+    }
 
     // `pourCandidature` : le formulaire de candidature demande la liste telle qu'un candidat la
     // voit, même ouvert en aperçu par un organisateur. Le paramètre vient du client, mais il ne
