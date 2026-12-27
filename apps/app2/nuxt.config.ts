@@ -170,6 +170,17 @@ export default defineNuxtConfig({
   // Après vérification d'email, le layer redirige vers /welcome/categories ; app2 n'a
   // pas d'étape « catégories » → on renvoie directement vers le tableau de bord.
   routeRules: {
+    // Les en-têtes de protection qu'app1 envoie déjà : pas d'interprétation du type d'un fichier, pas
+    // d'affichage dans le cadre d'un autre site (les reçus s'ouvrent dans un cadre d'ici), et rien que
+    // le nom du site dans l'adresse d'origine transmise ailleurs. `x-powered-by` est retiré par
+    // server/plugins/sans-x-powered-by.ts.
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+      },
+    },
     '/welcome/categories': { redirect: '/dashboard' },
     // Le layer bénévoles écrit des liens en dur vers les adresses d'app1 (notifications, rappels,
     // boutons) : ils mènent ici aux pages équivalentes de Flowvent.

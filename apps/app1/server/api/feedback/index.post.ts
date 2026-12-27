@@ -19,6 +19,7 @@ import { z } from 'zod'
 import type { FeedbackType } from '#server/types/prisma'
 
 import { wrapApiHandler } from '#server/utils/api-helpers'
+import { feedbackRateLimiter } from '#server/utils/api-rate-limiter'
 
 const feedbackSchema = z.object({
   type: z.enum(['bug', 'feature', 'general', 'other']),
@@ -50,6 +51,9 @@ export default wrapApiHandler(
     const { type, subject, message, email, name, url, captchaToken } = validatedData
     const user = event.context.user
     const isAuthenticated = !!user
+
+    // Après la validation : une saisie refusée ne consomme pas d'envoi.
+    await feedbackRateLimiter(event)
 
     // Si l'utilisateur n'est pas connecté, vérifier le captcha
     if (!isAuthenticated) {

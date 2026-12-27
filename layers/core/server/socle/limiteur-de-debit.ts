@@ -126,15 +126,32 @@ export const verificationCodeRateLimiter = createRateLimiter({
   message: 'Trop de tentatives de vérification, veuillez réessayer dans 15 minutes',
 })
 
-/**
- * Rate limiter pré-configuré pour la vérification d'existence d'emails
- * 10 requêtes par minute par IP (protection enumeration)
- */
-export const checkEmailRateLimiter = createRateLimiter({
+const verificationParMinuteRateLimiter = createRateLimiter({
   windowMs: 60 * 1000, // 1 minute
   max: import.meta.dev || process.env.E2E_TEST === 'true' ? 100 : 10,
   message: 'Trop de requêtes, veuillez réessayer plus tard',
 })
+
+const verificationParHeureRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000, // 1 heure
+  max: import.meta.dev || process.env.E2E_TEST === 'true' ? 2000 : 120,
+  message: 'Trop de requêtes, veuillez réessayer plus tard',
+  // Le compte s'il y en a un : l'équipe d'un guichet partage la même connexion.
+  keyGenerator: (event: H3Event) => {
+    const user = event.context?.user as { id?: number } | null | undefined
+    return `check-email:${user?.id ? `compte-${user.id}` : adresseDuClient(event)}`
+  },
+})
+
+/**
+ * Vérification d'existence d'une adresse : dix par minute et par adresse IP, et cent vingt par heure
+ * par compte ou, sans compte, par adresse IP. Une connexion en consomme deux : la limite horaire
+ * laisse passer soixante personnes derrière une même connexion.
+ */
+export const checkEmailRateLimiter = async (event: H3Event) => {
+  await verificationParMinuteRateLimiter(event)
+  await verificationParHeureRateLimiter(event)
+}
 
 /**
  * Rate limiter pré-configuré pour l'envoi d'emails
