@@ -58,6 +58,8 @@
       :email="editableEmail"
       :phone="editablePhone"
       :original-email="volunteer.user.email"
+      :original-first-name="volunteer.user.firstName"
+      :original-last-name="volunteer.user.lastName"
       :is-email-verified="volunteer.user.isEmailVerified"
       :user-id="volunteer.user.id"
       @update:first-name="$emit('update:firstName', $event)"

@@ -2,6 +2,7 @@ import { droitsSurEvenement, selectionDroits } from '../../../../utils/droits-ev
 import { idDepuisLaRoute } from '../../../../utils/evenement-public'
 import {
   compteAffiche,
+  droitsAccordables,
   droitsAffiches,
   selectionCompte,
 } from '../../../../utils/organisateurs-evenement'
@@ -34,6 +35,10 @@ export default defineEventHandler(async (event) => {
   const avecEmail = droits.organisateurs
   return {
     peutGerer: droits.organisateurs,
+    // Ce que cette personne peut donner ou retirer à autrui, et si elle a tous les pouvoirs.
+    accordables: droitsAccordables(droits),
+    toutPouvoir: droits.supprimer,
+    moi: (user as { id: number }).id,
     proprietaire: compteAffiche(evenement.owner, avecEmail),
     organisateurs: evenement.editionOrganizers.map((o) => ({
       id: o.id,

@@ -5,121 +5,148 @@ import { updateUserInfo } from '../../../../../../server/utils/editions/ticketin
 const prismaMock = (globalThis as any).prisma
 
 /**
- * La réécriture des informations d'un compte depuis le guichet.
+ * Ce que le guichet écrit sur le compte d'une personne en validant son entrée.
  *
- * Ce chemin existe pour rattraper la faute de frappe d'un artiste, d'un organisateur ou d'un
- * bénévole **ajouté à la main** : son compte vient d'être créé et n'a jamais servi. Il n'a jamais
- * servi à changer l'adresse de quelqu'un qui utilise déjà la sienne — et le laisser faire ouvrait
- * une prise de compte, puisque la réinitialisation de mot de passe envoie son lien à l'adresse
- * inscrite sans rien exiger de plus. Le point d'API appelant est ouvert aux bénévoles en créneau
- * de contrôle d'accès.
+ * Le compte est commun à tous les événements : on ne CORRIGE que celui qui n'a jamais servi et
+ * n'est connu que d'ici ; sur les autres, on COMPLÈTE.
  *
- * Le test qui compte le plus n'est pourtant pas celui du refus : c'est celui de l'adresse
- * INCHANGÉE. L'écran pré-remplit ce champ et l'envoie à chaque validation d'entrée. Refuser sur
- * la seule présence de l'adresse bloquerait l'entrée de toute personne au compte vérifié,
- * c'est-à-dire la file entière — une correction de sécurité qui casse le guichet le jour J.
+ * Le cas qui compte le plus est celui où RIEN ne change : l'écran renvoie tous les champs à chaque
+ * validation, et un refus de trop arrêterait la file entière.
  */
 describe('updateUserInfo', () => {
-  const NON_VERIFIE = { id: 7, email: 'alicee@exemple.fr', isEmailVerified: false }
-  const VERIFIE = { id: 8, email: 'bob@exemple.fr', isEmailVerified: true }
+  const EVENEMENT = 3
+  const JAMAIS_ACTIVE = {
+    id: 7,
+    email: 'alicee@exemple.fr',
+    prenom: 'Alicee',
+    nom: 'Durand',
+    phone: null,
+    password: null,
+    isEmailVerified: false,
+    googleId: null,
+    facebookId: null,
+  }
+  const EN_USAGE = {
+    ...JAMAIS_ACTIVE,
+    id: 8,
+    email: 'bob@exemple.fr',
+    prenom: 'Bob',
+    nom: null,
+    password: 'empreinte',
+    isEmailVerified: true,
+  }
+  const ecritures = () => prismaMock.user.update.mock.calls.map(([a]: any) => a)
 
   beforeEach(() => {
     vi.clearAllMocks()
     prismaMock.user.findFirst.mockResolvedValue(null)
-    prismaMock.user.updateMany.mockResolvedValue({ count: 1 })
+    prismaMock.user.update.mockResolvedValue({})
+    prismaMock.editionVolunteerApplication.findMany.mockResolvedValue([])
+    prismaMock.editionArtist.findMany.mockResolvedValue([])
+    prismaMock.editionOrganizer.findMany.mockResolvedValue([])
   })
 
-  it('corrige l’adresse d’un compte NON vérifié', async () => {
-    prismaMock.user.findMany.mockResolvedValue([NON_VERIFIE])
+  it('corrige tout sur un compte jamais activé, connu de ce seul événement', async () => {
+    prismaMock.user.findMany.mockResolvedValue([JAMAIS_ACTIVE])
 
-    await updateUserInfo([7], { email: 'alice@exemple.fr' })
+    await updateUserInfo(EVENEMENT, [7], { firstName: 'Alice', email: 'alice@exemple.fr' })
 
-    const ecriture = prismaMock.user.updateMany.mock.calls[0]![0]
-    expect(ecriture.data.email).toBe('alice@exemple.fr')
-  })
-
-  it('recalcule l’empreinte du gravatar avec l’adresse', async () => {
-    // Ce chemin ne la recalculait pas, contrairement à profile/update.put.ts : l'avatar
-    // continuait d'afficher celui de l'adresse fautive, sans que rien ne le signale.
-    prismaMock.user.findMany.mockResolvedValue([NON_VERIFIE])
-
-    await updateUserInfo([7], { email: 'alice@exemple.fr' })
-
-    const ecriture = prismaMock.user.updateMany.mock.calls[0]![0]
-    expect(ecriture.data.emailHash).toBeTruthy()
-    expect(ecriture.data.emailHash).not.toBe('alice@exemple.fr')
-  })
-
-  it('REFUSE de réécrire l’adresse d’un compte vérifié', async () => {
-    // Le compte appartient à quelqu'un ; le réécrire permettrait d'en demander la
-    // réinitialisation du mot de passe, donc de le prendre.
-    prismaMock.user.findMany.mockResolvedValue([VERIFIE])
-
-    await expect(updateUserInfo([8], { email: 'pirate@exemple.fr' })).rejects.toMatchObject({
-      statusCode: 403,
+    expect(ecritures()).toHaveLength(1)
+    expect(ecritures()[0]).toMatchObject({
+      where: { id: 7 },
+      data: { prenom: 'Alice', email: 'alice@exemple.fr' },
     })
-    expect(prismaMock.user.updateMany).not.toHaveBeenCalled()
+    // L'empreinte du gravatar suit l'adresse.
+    expect(ecritures()[0].data.emailHash).toBeTruthy()
   })
 
-  it('laisse passer une validation d’entrée ordinaire sur un compte vérifié', async () => {
-    // L'écran renvoie l'adresse déjà enregistrée à CHAQUE validation. Si ce cas échouait, plus
-    // personne au compte vérifié ne pourrait entrer.
-    prismaMock.user.findMany.mockResolvedValue([VERIFIE])
+  it('refuse l’adresse, et ne réécrit pas le nom, si un autre événement connaît la personne', async () => {
+    prismaMock.user.findMany.mockResolvedValue([JAMAIS_ACTIVE])
+    prismaMock.editionOrganizer.findMany.mockResolvedValue([{ organizer: { userId: 7 } }])
 
-    await updateUserInfo([8], {
-      firstName: 'Bob',
+    await expect(
+      updateUserInfo(EVENEMENT, [7], { email: 'alice@exemple.fr' })
+    ).rejects.toMatchObject({ statusCode: 403 })
+    await updateUserInfo(EVENEMENT, [7], { firstName: 'Autre' })
+
+    expect(ecritures()).toEqual([])
+    // C'est bien ailleurs que dans cet événement qu'on a regardé.
+    expect(prismaMock.editionOrganizer.findMany.mock.calls[0][0].where.editionId).toEqual({
+      not: EVENEMENT,
+    })
+  })
+
+  it.each([
+    ['vérifiée', { isEmailVerified: true }],
+    ['protégée par un mot de passe', { password: 'empreinte' }],
+    ['liée à Google', { googleId: 'g' }],
+    ['liée à Facebook', { facebookId: 'f' }],
+  ])('refuse de changer l’adresse d’un compte %s', async (_nom, marque) => {
+    prismaMock.user.findMany.mockResolvedValue([{ ...JAMAIS_ACTIVE, ...marque }])
+
+    await expect(
+      updateUserInfo(EVENEMENT, [7], { email: 'autre@exemple.fr' })
+    ).rejects.toMatchObject({ statusCode: 403 })
+    expect(ecritures()).toEqual([])
+  })
+
+  it('complète un compte en usage sans réécrire ce qu’il porte', async () => {
+    prismaMock.user.findMany.mockResolvedValue([EN_USAGE])
+
+    await updateUserInfo(EVENEMENT, [8], {
+      firstName: 'Robert',
       lastName: 'Martin',
-      email: 'bob@exemple.fr',
+      email: '  BOB@Exemple.FR ',
       phone: '0600000000',
     })
 
-    const ecriture = prismaMock.user.updateMany.mock.calls[0]![0]
-    expect(ecriture.data.prenom).toBe('Bob')
-    // Le nom et le téléphone passent ; l'adresse n'est simplement pas réécrite.
-    expect(ecriture.data).not.toHaveProperty('email')
-    expect(ecriture.data).not.toHaveProperty('emailHash')
+    expect(ecritures()).toEqual([
+      { where: { id: 8 }, data: { nom: 'Martin', phone: '0600000000' } },
+    ])
   })
 
-  it('ne se laisse pas tromper par la casse ni les espaces', async () => {
-    prismaMock.user.findMany.mockResolvedValue([VERIFIE])
+  it('laisse passer une validation ordinaire, sans rien écrire ni chercher de doublon', async () => {
+    prismaMock.user.findMany.mockResolvedValue([EN_USAGE])
 
-    await updateUserInfo([8], { email: '  BOB@Exemple.FR ' })
+    await updateUserInfo(EVENEMENT, [8], {
+      firstName: 'Bob',
+      lastName: null,
+      email: 'bob@exemple.fr',
+      phone: null,
+    })
 
-    expect(prismaMock.user.updateMany).not.toHaveBeenCalled()
-  })
-
-  it('ne cherche PAS de doublon quand rien ne change', async () => {
-    // Sinon, renvoyer sa propre adresse déclenchait une requête d'unicité inutile — et, avec un
-    // homonyme mal filtré, un 409 sur une validation que personne n'avait demandée.
-    prismaMock.user.findMany.mockResolvedValue([VERIFIE])
-
-    await updateUserInfo([8], { email: 'bob@exemple.fr' })
-
+    expect(ecritures()).toEqual([])
     expect(prismaMock.user.findFirst).not.toHaveBeenCalled()
   })
 
-  it('refuse toujours une adresse déjà prise par quelqu’un d’autre', async () => {
-    prismaMock.user.findMany.mockResolvedValue([NON_VERIFIE])
-    prismaMock.user.findFirst.mockResolvedValue({ id: 99 })
+  it('complète chacun selon ce qui lui manque, dans un groupe', async () => {
+    prismaMock.user.findMany.mockResolvedValue([EN_USAGE, { ...EN_USAGE, id: 9, nom: 'Petit' }])
 
-    await expect(updateUserInfo([7], { email: 'occupe@exemple.fr' })).rejects.toMatchObject({
-      statusCode: 409,
-    })
+    await updateUserInfo(EVENEMENT, [8, 9], { lastName: 'Martin' })
+
+    expect(ecritures()).toEqual([{ where: { id: 8 }, data: { nom: 'Martin' } }])
   })
 
-  it('bloque le lot entier si UN seul compte visé est vérifié', async () => {
-    // Une écriture partielle serait pire : on ne saurait plus qui a été modifié.
-    prismaMock.user.findMany.mockResolvedValue([NON_VERIFIE, VERIFIE])
+  it('refuse toujours une adresse déjà prise par quelqu’un d’autre', async () => {
+    prismaMock.user.findMany.mockResolvedValue([JAMAIS_ACTIVE])
+    prismaMock.user.findFirst.mockResolvedValue({ id: 99 })
 
-    await expect(updateUserInfo([7, 8], { email: 'autre@exemple.fr' })).rejects.toMatchObject({
-      statusCode: 403,
-    })
-    expect(prismaMock.user.updateMany).not.toHaveBeenCalled()
+    await expect(
+      updateUserInfo(EVENEMENT, [7], { email: 'occupe@exemple.fr' })
+    ).rejects.toMatchObject({ statusCode: 409 })
+  })
+
+  it('bloque le lot entier si UN seul compte refuse l’adresse', async () => {
+    prismaMock.user.findMany.mockResolvedValue([JAMAIS_ACTIVE, EN_USAGE])
+
+    await expect(
+      updateUserInfo(EVENEMENT, [7, 8], { email: 'autre@exemple.fr' })
+    ).rejects.toMatchObject({ statusCode: 403 })
+    expect(ecritures()).toEqual([])
   })
 
   it('ne touche à rien quand le bloc est vide', async () => {
-    await updateUserInfo([7], {})
+    await updateUserInfo(EVENEMENT, [7], {})
     expect(prismaMock.user.findMany).not.toHaveBeenCalled()
-    expect(prismaMock.user.updateMany).not.toHaveBeenCalled()
   })
 })

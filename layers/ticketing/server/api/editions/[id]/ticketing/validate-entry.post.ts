@@ -106,7 +106,7 @@ export default wrapApiHandler(
           const userIds = applications.map((app) => app.userId)
 
           // Mettre à jour les informations utilisateur
-          await updateUserInfo(userIds, body.userInfo)
+          await updateUserInfo(editionId, userIds, body.userInfo)
         }
 
         // Envoyer des notifications uniquement si de nouvelles validations ont été effectuées
@@ -268,7 +268,7 @@ export default wrapApiHandler(
           const userIds = artists.map((artist) => artist.userId)
 
           // Mettre à jour les informations utilisateur
-          await updateUserInfo(userIds, body.userInfo)
+          await updateUserInfo(editionId, userIds, body.userInfo)
         }
 
         // Envoyer des notifications uniquement si de nouvelles validations ont été effectuées
@@ -453,7 +453,7 @@ export default wrapApiHandler(
           const userIds = editionOrganizers.map((eo) => eo.organizer.userId)
 
           // Mettre à jour les informations utilisateur
-          await updateUserInfo(userIds, body.userInfo)
+          await updateUserInfo(editionId, userIds, body.userInfo)
         }
 
         // Notifier via SSE uniquement si de nouvelles validations ont été effectuées

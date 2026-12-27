@@ -11,6 +11,7 @@ import { droitsSurEvenement } from './droits-evenement'
 import { idDepuisLaRoute } from './evenement-public'
 import { estEnAttente, selectionActivation } from './invitation'
 
+import type { DroitsEvenement } from './droits-evenement'
 import type { CleDroit, ColonneDroit, Droits } from '../../shared/modules-evenement'
 import type { H3Event } from 'h3'
 
@@ -97,7 +98,30 @@ export async function exigerGestionDesOrganisateurs(event: H3Event) {
   if (!droits.organisateurs) {
     throw createError({ status: 403, message: 'Vous ne pouvez pas gérer les organisateurs' })
   }
-  return { eventId, userId }
+  return { eventId, userId, droits }
+}
+
+/**
+ * Ce que l'appelant peut donner ou retirer à autrui : tout pour le propriétaire et un
+ * administrateur, sinon seulement les droits qu'il a lui-même. Sans cette règle, « gérer les
+ * organisateurs » donnerait tous les autres droits.
+ */
+export function droitsAccordables(droits: DroitsEvenement): Droits {
+  return Object.fromEntries(
+    DROITS_PAR_DOMAINE.map((d) => [d.cle, droits.supprimer || droits[d.cle]])
+  ) as Droits
+}
+
+/** Refuse un changement portant sur un droit que l'appelant n'a pas. */
+export function exigerDroitsAccordables(droits: DroitsEvenement, cles: CleDroit[]) {
+  const accordables = droitsAccordables(droits)
+  const refuse = DROITS_PAR_DOMAINE.find((d) => cles.includes(d.cle) && !accordables[d.cle])
+  if (refuse) {
+    throw createError({
+      status: 403,
+      message: `Vous n'avez pas vous-même le droit « ${refuse.libelle} » : seul le propriétaire peut le modifier`,
+    })
+  }
 }
 
 /** La ligne `EditionOrganizer` de la route, appartenant bien à cet événement. */

@@ -99,14 +99,12 @@ interface HistoryEntry {
   actor: {
     id: number
     pseudo: string
-    email: string
     emailHash: string
     profilePicture: string | null
   } | null
   targetUser: {
     id: number
     pseudo: string
-    email: string
     emailHash: string
     profilePicture: string | null
   } | null

@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 import { coordonneesBancairesRecues } from '#artists/server/utils/coordonnees-bancaires-recues'
+import { exigerResponsablesDesignes } from '#artists/server/utils/responsables-designes'
+import { exigerCompteDesigne } from '#core/server/utils/compte-tiers'
 import { misesAJourDuProfil } from '#core/server/utils/infos-personnelles'
 import { generateVolunteerQrCodeToken } from '#core/server/utils/token-generator'
 import { schemaAdresseEmail } from '#core/shared/utils/adresse-email'
@@ -64,6 +66,9 @@ const artistSchema = z
     dropoffRequired: z.boolean().optional(),
     dropoffLocation: z.string().optional().nullable(),
     dropoffResponsibleId: z.number().int().positive().optional().nullable(),
+    // Leur adresse exacte, quand la personne vient d'être cherchée par elle.
+    pickupResponsibleEmail: z.string().trim().max(191).optional().nullable(),
+    dropoffResponsibleEmail: z.string().trim().max(191).optional().nullable(),
   })
   .refine((data) => maxCoversActual(data.reimbursementMax, data.reimbursementActual), {
     message: 'Le remboursement réel ne peut pas dépasser le maximum autorisé',
@@ -104,6 +109,16 @@ export default wrapApiHandler(
     const validatedData = artistSchema.parse(body)
 
     let targetUserId = validatedData.userId
+
+    if (targetUserId) {
+      await exigerCompteDesigne({
+        editionId,
+        auteurId: user.id,
+        userId: targetUserId,
+        adresse: validatedData.email,
+      })
+    }
+    await exigerResponsablesDesignes({ editionId, auteurId: user.id, recu: validatedData })
 
     // Si pas d'userId fourni, créer un nouvel utilisateur
     if (!targetUserId) {
