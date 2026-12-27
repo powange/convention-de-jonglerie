@@ -1329,7 +1329,10 @@ jobs:
   # important des modules qu’app2 n’avait pas, sans que rien ne bloque. Elle compte désormais dans le
   # verdict. `publier-image-flowvent.yml` ne garde que la publication sur `main`.
   #
-  # App2 n’a ni lint, ni typage, ni tests propres en CI : ce build est sa seule vérification.
+  # L'image construite est ensuite DÉMARRÉE sur une base vide, et un parcours complet y est joué dans un
+  # navigateur (inscription, événement, invitation, publication) : migrations, démarrage et écrans
+  # sont donc éprouvés dans l'état où ils partent en production. Le reste de Flowvent est vérifié par
+  # `lint`, `typecheck-app2` et les tests unitaires de `apps/app1/test/unit/flowvent/`.
   #
   # Le cache Docker porte le même `scope` que la publication : une PR lit les couches que `main` a
   # écrites.
@@ -1344,7 +1347,7 @@ jobs:
   image-flowvent:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    needs: [changements]
+    needs: [setup, changements]
     if: contains(needs.changements.outputs.jobs, ' image-flowvent ')
 
     steps:
@@ -1361,10 +1364,46 @@ jobs:
           file: apps/app2/Dockerfile
           target: runtime
           push: false
+          # Rend l'image au démon Docker du runner : le parcours ci-dessous la démarre.
+          load: true
+          tags: flowvent-parcours
           build-args: |
             BUILD_SHA=${{ github.sha }}
           cache-from: type=gha,scope=flowvent
           cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=flowvent' || '' }}
+
+      - name: Préparer l'environnement
+        uses: ./.github/actions/preparer-env
+
+      # Même clé que le job `playwright`, en lecture seule : `navigateurs` l'écrit sur `main`.
+      - name: Cache Playwright browsers
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('apps/app1/package-lock.json') }}
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+
+      - name: Démarrer Flowvent sur une base vide
+        run: scripts/flowvent-jetable.sh demarrer flowvent-parcours
+
+      - name: Jouer le parcours d'un organisateur
+        run: npm run test:flowvent
+
+      - name: Journal de l'application en cas d'échec
+        if: failure()
+        run: docker logs flowvent-parcours-app 2>&1 | tail -200
+
+      - name: Conserver le rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: parcours-flowvent-${{ github.run_id }}
+          path: |
+            apps/app1/playwright-report/flowvent/
+            apps/app1/test-results/flowvent/
+          retention-days: 7
 
   # ---------------------------------------------------------------------------------------------
   # L'image de production d'app1, construite SANS être publiée, quand la PR touche ce qui décide de

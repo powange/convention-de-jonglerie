@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 import { describe, it, expect } from 'vitest'
 
@@ -182,6 +182,17 @@ describe('image de Flowvent', () => {
     expect(touchePourFlowvent(['apps/app2/x.vue'], LAYERS_APP2)).toBe(true)
     expect(touchePourFlowvent(['layers/volunteers/x.ts'], LAYERS_APP2)).toBe(true)
     expect(touchePourFlowvent(['.github/workflows/tests.yml'], LAYERS_APP2)).toBe(true)
+  })
+
+  it('construite quand la PR touche le parcours joué contre elle', () => {
+    for (const f of [
+      'apps/app1/test/e2e/flowvent/parcours-organisateur.spec.ts',
+      'apps/app1/playwright.flowvent.config.ts',
+      'apps/app1/scripts/flowvent-jetable.sh',
+    ]) {
+      expect(touchePourFlowvent([f], LAYERS_APP2), f).toBe(true)
+      expect(existsSync(resolve(process.cwd(), '..', '..', f)), `${f} n’existe plus`).toBe(true)
+    }
   })
 
   it('⚠️ pas construite pour un layer qu’app2 n’étend pas, ni pour app1', () => {
