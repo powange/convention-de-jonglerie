@@ -64,6 +64,17 @@ describe('port meals (câblage jonglerie → module repas cœur)', () => {
         where: { volunteerId: 5 },
       })
     })
+
+    it('écrit dans la transaction qu’on lui confie, et pas à côté', async () => {
+      const deleteMany = vi.fn()
+      prismaMock.volunteerMealSelection.deleteMany.mockClear()
+      await createDefaultVolunteerPorts().meals.deleteVolunteerMealSelections(5, {
+        volunteerMealSelection: { deleteMany },
+      } as any)
+
+      expect(deleteMany).toHaveBeenCalledWith({ where: { volunteerId: 5 } })
+      expect(prismaMock.volunteerMealSelection.deleteMany).not.toHaveBeenCalled()
+    })
   })
 
   describe('getCateringMealsForDate', () => {
