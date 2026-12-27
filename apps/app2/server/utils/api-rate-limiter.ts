@@ -1,4 +1,4 @@
-import { createRateLimiter } from './rate-limiter'
+import { adresseDuClient, createRateLimiter } from './rate-limiter'
 
 /**
  * Limiteurs des API de recherche, attendus par les layers partagés (contrat d'hôte, mêmes noms
@@ -31,13 +31,7 @@ export const codePromoRateLimiter = createRateLimiter({
   message: 'Trop de codes essayés, veuillez réessayer dans une minute',
   // Par ADRESSE seule : la clé par défaut y ajoute le chemin, qui contient le code — chaque code
   // essayé aurait eu son propre compteur, et la limite n'aurait rien limité.
-  keyGenerator: (event) => {
-    const ip =
-      (event.node.req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ||
-      event.node.req.socket.remoteAddress ||
-      'inconnue'
-    return `code-promo:${ip}`
-  },
+  keyGenerator: (event) => `code-promo:${adresseDuClient(event)}`,
 })
 
 /**

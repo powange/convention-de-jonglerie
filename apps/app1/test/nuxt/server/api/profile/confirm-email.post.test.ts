@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockConfirmer = vi.hoisted(() => vi.fn())
 const mockLimiteur = vi.hoisted(() => vi.fn())
+const mockLimiteurCompte = vi.hoisted(() => vi.fn())
 const mockRafraichirSession = vi.hoisted(() => vi.fn())
 
 vi.mock('#server/utils/auth-utils', () => ({
@@ -12,6 +13,7 @@ vi.mock('#server/utils/changement-d-adresse', () => ({
 }))
 vi.mock('#server/utils/rate-limiter', () => ({
   verificationCodeRateLimiter: mockLimiteur,
+  codeParCompteRateLimiter: mockLimiteurCompte,
 }))
 vi.mock('#server/utils/session-helpers', () => ({
   rafraichirUtilisateurDeSession: mockRafraichirSession,
@@ -43,6 +45,7 @@ describe('POST /api/profile/confirm-email', () => {
     const res: any = await handler(evenement as any)
 
     expect(mockLimiteur).toHaveBeenCalled()
+    expect(mockLimiteurCompte).toHaveBeenCalledWith(MOI)
     // Le code est rogné par le schéma : un copier-coller avec une espace ne doit pas échouer.
     expect(mockConfirmer).toHaveBeenCalledWith({ userId: MOI, code: '123456' })
     expect(res.data).toEqual({ email: 'neuve@exemple.test', emailHash: 'abc' })

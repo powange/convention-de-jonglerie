@@ -208,7 +208,8 @@ describe('API Login', () => {
   // plus de génération de JWT: la session est utilisée
 
   it('devrait appliquer le rate limiting', async () => {
-    const { authRateLimiter } = await import('../../../../../server/utils/rate-limiter')
+    const { authRateLimiter, connexionParCompteRateLimiter } =
+      await import('../../../../../server/utils/rate-limiter')
     prismaMock.user.findUnique.mockResolvedValueOnce(mockUser)
 
     const requestBody = {
@@ -222,5 +223,6 @@ describe('API Login', () => {
     await loginHandler(mockEvent)
 
     expect(authRateLimiter).toHaveBeenCalledWith(mockEvent)
+    expect(connexionParCompteRateLimiter).toHaveBeenCalledWith(mockUser.id)
   })
 })

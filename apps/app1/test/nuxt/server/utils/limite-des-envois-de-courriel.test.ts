@@ -121,7 +121,7 @@ describe('la limite des envois de courriel', () => {
   })
 
   describe('l’adresse du client', () => {
-    it('⚠️ NE GARDE QUE LE PREMIER RELAIS DE `x-forwarded-for`', () => {
+    it('⚠️ PASSE LES RELAIS INTERNES DE `x-forwarded-for`', () => {
       /*
        * L'en-tête porte la chaîne complète des relais — `client, proxy1, proxy2`. Le limiteur par
        * défaut la prenait ENTIÈRE, là où les trois autres la découpaient : sa clé variait donc avec
