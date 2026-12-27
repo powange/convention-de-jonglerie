@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { wrapApiHandler } from '#server/utils/api-helpers'
-import { createRateLimiter } from '#server/utils/rate-limiter'
+import { adresseDuClient, createRateLimiter } from '#server/utils/rate-limiter'
 
 /**
  * Dix appels par minute et par adresse.
@@ -24,13 +24,7 @@ const limiteurDesClesManquantes = createRateLimiter({
   windowMs: 60 * 1000,
   max: 10,
   message: 'Trop de remontées de clés manquantes, veuillez réessayer dans une minute',
-  keyGenerator: (event) => {
-    const ip =
-      (String(event.node.req.headers['x-forwarded-for'] || '').split(',')[0] ?? '').trim() ||
-      event.node.req.socket.remoteAddress ||
-      'unknown'
-    return `i18n-missing:${ip}`
-  },
+  keyGenerator: (event) => `i18n-missing:${adresseDuClient(event)}`,
 })
 
 // Une clé i18n ressemble à un chemin pointé (ex. « edition.ticketing.config_title »).

@@ -147,6 +147,9 @@ vi.mock('../server/utils/rate-limiter', () => {
     verificationCodeRateLimiter: vi.fn(),
     checkEmailRateLimiter: vi.fn(),
     passwordResetRateLimiter: vi.fn(),
+    connexionParCompteRateLimiter: vi.fn(),
+    codeParCompteRateLimiter: vi.fn(),
+    adresseDuClient: vi.fn(() => 'test'),
   }
 })
 

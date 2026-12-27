@@ -6,7 +6,7 @@ import type { LoginResponse } from '#server/types/api-responses'
 
 import { utilisateurDeSession } from '#auth/shared/utils/utilisateur-de-session'
 import { wrapApiHandler } from '#server/utils/api-helpers'
-import { authRateLimiter } from '#server/utils/rate-limiter'
+import { authRateLimiter, connexionParCompteRateLimiter } from '#server/utils/rate-limiter'
 import { ouvrirSession } from '#server/utils/session-helpers'
 import { sanitizeString } from '#server/utils/validation-helpers'
 
@@ -82,6 +82,9 @@ export default wrapApiHandler<ApiSuccessResponse<LoginResponse>>(
           : { requiresPasswordReset: true },
       })
     }
+
+    // Avant la comparaison, qui coûte cher et dit si l'essai est bon.
+    await connexionParCompteRateLimiter(user.id)
 
     const isPasswordValid = await bcrypt.compare(cleanPassword, user.password)
 

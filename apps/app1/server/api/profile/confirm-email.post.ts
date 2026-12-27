@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createSuccessResponse, wrapApiHandler } from '#server/utils/api-helpers'
 import { requireAuth } from '#server/utils/auth-utils'
 import { confirmerChangementDAdresse } from '#server/utils/changement-d-adresse'
-import { verificationCodeRateLimiter } from '#server/utils/rate-limiter'
+import { codeParCompteRateLimiter, verificationCodeRateLimiter } from '#server/utils/rate-limiter'
 import { rafraichirUtilisateurDeSession } from '#server/utils/session-helpers'
 import { validateAndSanitize } from '#server/utils/validation-schemas'
 
@@ -24,6 +24,7 @@ export default wrapApiHandler(
   async (event) => {
     const user = requireAuth(event)
     await verificationCodeRateLimiter(event)
+    await codeParCompteRateLimiter(user.id)
 
     const { code } = validateAndSanitize(schema, await readBody(event))
 
