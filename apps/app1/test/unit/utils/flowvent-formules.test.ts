@@ -40,9 +40,9 @@ describe('Flowvent — formules à la taille', () => {
   it('tient les plafonds décidés (null : illimité)', () => {
     const plafonds = Object.fromEntries(f.FORMULES.map((x: any) => [x.cle, x.plafonds]))
     expect(plafonds).toEqual({
-      decouverte: { evenements: 1, benevoles: 15, artistes: 5, organisateurs: 1 },
-      association: { evenements: 1, benevoles: 75, artistes: 20, organisateurs: 3 },
-      festival: { evenements: 5, benevoles: 250, artistes: 60, organisateurs: 10 },
+      decouverte: { evenements: 1, benevoles: 15, artistes: 5, organisateurs: 2 },
+      association: { evenements: 2, benevoles: 75, artistes: 40, organisateurs: 10 },
+      festival: { evenements: 5, benevoles: 250, artistes: 100, organisateurs: 25 },
       grand: { evenements: 15, benevoles: 1000, artistes: 200, organisateurs: null },
     })
   })
@@ -97,7 +97,11 @@ describe('Flowvent — formules à la taille', () => {
 
   it('désigne la plus petite formule payante pour une taille', () => {
     expect(f.formulePourTaille({ benevoles: 40, artistes: 5 })).toBe('association')
-    expect(f.formulePourTaille({ benevoles: 40, artistes: 30 })).toBe('festival')
+    expect(f.formulePourTaille({ benevoles: 40, artistes: 50 })).toBe('festival')
+    // Une convention réelle d'app1 : 57 bénévoles, 35 artistes, 9 co-organisateurs.
+    expect(f.formulePourTaille({ benevoles: 57, artistes: 35, organisateurs: 9 })).toBe(
+      'association'
+    )
     expect(f.formulePourTaille({ evenements: 4, benevoles: 50 })).toBe('festival')
     expect(f.formulePourTaille({ benevoles: 600, organisateurs: 15 })).toBe('grand')
     expect(f.formulePourTaille({ benevoles: 5000 })).toBeNull()
@@ -110,8 +114,7 @@ describe('Flowvent — formules à la taille', () => {
   })
 
   it('propose la formule qui relève vraiment le plafond atteint', () => {
-    // Découverte et Association ont 1 événement : pour les événements, c'est Festival.
-    expect(f.formuleQuiReleve('decouverte', 'evenements')).toBe('festival')
+    expect(f.formuleQuiReleve('decouverte', 'evenements')).toBe('association')
     expect(f.formuleQuiReleve('decouverte', 'benevoles')).toBe('association')
     expect(f.formuleQuiReleve('festival', 'organisateurs')).toBe('grand')
     expect(f.formuleQuiReleve('grand', 'benevoles')).toBeNull()

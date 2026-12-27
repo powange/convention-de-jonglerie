@@ -11,11 +11,14 @@ formules, carte du site comprise.
 
 | Formule        | Au mois | À l'année         | Événements en cours | Bénévoles acceptés | Artistes | Co-organisateurs |
 | -------------- | ------- | ----------------- | ------------------- | ------------------ | -------- | ---------------- |
-| Découverte     | gratuit | gratuit           | 1                   | 15                 | 5        | 1                |
-| Association    | 9 €     | 84 € (7 €/mois)   | 1                   | 75                 | 20       | 3                |
-| Festival       | 19 €    | 180 € (15 €/mois) | 5                   | 250                | 60       | 10               |
+| Découverte     | gratuit | gratuit           | 1                   | 15                 | 5        | 2                |
+| Association    | 9 €     | 84 € (7 €/mois)   | 2                   | 75                 | 40       | 10               |
+| Festival       | 19 €    | 180 € (15 €/mois) | 5                   | 250                | 100      | 25               |
 | Grand festival | 39 €    | 372 € (31 €/mois) | 15                  | 1 000              | 200      | illimités        |
 
+- Plafonds d'artistes, de co-organisateurs et d'événements (Association) **relevés le 27/12/2026** :
+  les conventions réelles ont 13 à 35 artistes et 5 à 21 organisateurs, et préparer une édition ne
+  doit pas obliger à archiver la précédente.
 - Les plafonds de bénévoles, d'artistes et de co-organisateurs valent **par événement** ; celui
   d'événements vaut pour le compte du propriétaire. Au-delà du Grand festival : sur devis.
 - **Découverte** est la formule de tout compte sans abonnement payant actif : jamais souscrit, ou
@@ -47,12 +50,13 @@ créer un événement, dans la limite de ses événements en cours.
 
 - **Alerte** à 80 %, puis à la limite : un **courriel** au propriétaire, une fois par palier et par
   compteur d'événement (`signalerSeuil`, texte dans `shared/alerte-quota.ts`, paliers déjà signalés
-  dans `Event.alertesQuota`). Pas de courriel pour le compteur d'événements : le tableau de bord
+  dans `Event.alertesQuota`). Pas de courriel sous un plafond de 5
+  (`PLAFOND_MINIMAL_ALERTE`), ni pour le compteur d'événements : le tableau de bord
   affiche « N événements en cours sur M ».
 - **Jauges** sur l'accueil de la gestion (`EditionJaugesFormule`) : orange dès 80 %, rouge à la
   limite (la jauge d'événements reste orange : être plein y est le cas ordinaire).
 - **Tolérance** de 10 % au-delà du plafond, arrondie à l'inférieur (`plafondTolere` : 75 → 82,
-  250 → 275 ; un petit plafond comme 3 n'a pas de marge).
+  250 → 275 ; un plafond inférieur à 10 n'a pas de marge).
 - Au-delà, l'**ajout** est refusé en **402**, avec un message qui nomme la formule qui relève ce
   plafond (`formuleQuiReleve`). Rien de ce qui existe n'est jamais retiré ni bloqué.
 - Un administrateur global n'est pas soumis aux quotas.

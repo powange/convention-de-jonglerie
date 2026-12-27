@@ -9,6 +9,9 @@
  *   Association, Festival, Grand festival ; au-delà, sur devis ;
  * - quatre compteurs : les événements EN COURS (non archivés) du propriétaire, et par événement les
  *   bénévoles acceptés, les artistes et les co-organisateurs ;
+ * - plafonds relevés le 27/12/2026 (artistes, co-organisateurs, 2 événements en Association) : les
+ *   conventions réelles d'app1 comptent jusqu'à 35 artistes et 21 organisateurs, et préparer une
+ *   édition ne doit pas obliger à archiver la précédente ;
  * - à la limite : alerte à 80 %, tolérance de 10 % au-delà, puis les AJOUTS sont refusés. Rien de
  *   ce qui existe n'est jamais retiré.
  *
@@ -77,21 +80,21 @@ export const FORMULES: readonly DefinitionFormule[] = [
     cle: 'decouverte',
     libelle: 'Découverte',
     prix: { monthly: 0, annual: 0 },
-    plafonds: { evenements: 1, benevoles: 15, artistes: 5, organisateurs: 1 },
+    plafonds: { evenements: 1, benevoles: 15, artistes: 5, organisateurs: 2 },
     accroche: 'Pour essayer Flowvent sur un petit événement, sans carte bancaire.',
   },
   {
     cle: 'association',
     libelle: 'Association',
     prix: { monthly: 900, annual: 8400 },
-    plafonds: { evenements: 1, benevoles: 75, artistes: 20, organisateurs: 3 },
+    plafonds: { evenements: 2, benevoles: 75, artistes: 40, organisateurs: 10 },
     accroche: 'Une convention, une rencontre, un premier festival.',
   },
   {
     cle: 'festival',
     libelle: 'Festival',
     prix: { monthly: 1900, annual: 18000 },
-    plafonds: { evenements: 5, benevoles: 250, artistes: 60, organisateurs: 10 },
+    plafonds: { evenements: 5, benevoles: 250, artistes: 100, organisateurs: 25 },
     accroche: 'Un festival qui tourne, ou plusieurs événements dans l’année.',
   },
   {
@@ -122,7 +125,7 @@ export function estFormulePayante(cle: unknown): cle is CleFormulePayante {
 
 /**
  * Le plafond réellement appliqué : le plafond, plus la tolérance arrondie à l'inférieur (75 → 82,
- * 250 → 275, 3 → 3). `null` : illimité.
+ * 250 → 275, 5 → 5 : sous 10, il n'y a pas de marge). `null` : illimité.
  */
 export function plafondTolere(plafond: number | null): number | null {
   return plafond === null ? null : plafond + Math.floor(plafond * TOLERANCE)
@@ -173,7 +176,7 @@ export function formuleSuperieure(cle: CleFormule): CleFormulePayante | null {
 
 /**
  * La première formule payante au-dessus de `cle` qui relève VRAIMENT le plafond de ce compteur
- * (Découverte et Association ont tous deux 1 événement : pour les événements, c'est Festival).
+ * (deux formules voisines peuvent avoir le même : on saute alors à la suivante).
  * `null` : aucune — formule sur devis.
  */
 export function formuleQuiReleve(cle: CleFormule, compteur: Compteur): CleFormulePayante | null {
