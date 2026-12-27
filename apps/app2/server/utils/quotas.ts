@@ -31,6 +31,7 @@ import prisma from './prisma'
 import { couvertureDe, couvertureDuCompte, selectionCouverture } from './subscription'
 
 import type { Couverture } from './subscription'
+import type { AlerteSignalee } from '../../shared/alerte-quota'
 import type { Compteur, EtatQuota } from '../../shared/formules'
 
 export type CompteurParEvenement = Exclude<Compteur, 'evenements'>
@@ -119,7 +120,7 @@ const LIBELLES_ALERTE: Record<CompteurParEvenement, string> = {
 
 /**
  * Écrit au propriétaire quand un compteur de l'événement franchit 80 % puis la limite de sa
- * formule — une fois par palier et par compteur (`Event.alertesQuota`). Le texte :
+ * formule — une fois par palier, par compteur et par plafond (`Event.alertesQuota`). Le texte :
  * shared/alerte-quota.ts.
  */
 export async function signalerSeuil(
@@ -141,13 +142,13 @@ export async function signalerSeuil(
     },
   })
   if (!evenement) return false
-  const deja = (evenement.alertesQuota ?? {}) as Record<string, string>
-  if (!doitAlerter(palier, deja[compteur])) return false
+  const deja = (evenement.alertesQuota ?? {}) as Record<string, AlerteSignalee | string>
+  if (!doitAlerter(palier, plafond, deja[compteur])) return false
 
   // Le palier est retenu AVANT l'envoi : deux ajouts simultanés n'écrivent pas deux fois.
   await prisma.event.update({
     where: { id: eventId },
-    data: { alertesQuota: { ...deja, [compteur]: palier } },
+    data: { alertesQuota: { ...deja, [compteur]: { palier, plafond } } },
   })
   const releve = formuleQuiReleve(couverture.formule, compteur)
   const site = getSiteUrl()

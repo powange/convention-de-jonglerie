@@ -53,12 +53,29 @@ describe('Flowvent — alerte de plafond', () => {
   })
 
   it("n'écrit qu'en montant d'un palier", () => {
-    expect(a.doitAlerter('alerte', undefined)).toBe(true)
-    expect(a.doitAlerter('alerte', 'alerte')).toBe(false)
-    expect(a.doitAlerter('plein', 'alerte')).toBe(true)
-    expect(a.doitAlerter('plein', 'plein')).toBe(false)
-    expect(a.doitAlerter('alerte', 'plein')).toBe(false)
-    expect(a.doitAlerter(null, undefined)).toBe(false)
+    const deja = (palier: string) => ({ palier, plafond: 75 })
+    expect(a.doitAlerter('alerte', 75, undefined)).toBe(true)
+    expect(a.doitAlerter('alerte', 75, deja('alerte'))).toBe(false)
+    expect(a.doitAlerter('plein', 75, deja('alerte'))).toBe(true)
+    expect(a.doitAlerter('plein', 75, deja('plein'))).toBe(false)
+    expect(a.doitAlerter('alerte', 75, deja('plein'))).toBe(false)
+    expect(a.doitAlerter(null, 75, undefined)).toBe(false)
+  })
+
+  it('repart de zéro quand le plafond a changé', () => {
+    // Plein à 75, puis passage à une formule à 250 : les deux paliers doivent se signaler à nouveau.
+    const deja = { palier: 'plein', plafond: 75 }
+    expect(a.doitAlerter('alerte', 250, deja)).toBe(true)
+    expect(a.doitAlerter('plein', 250, deja)).toBe(true)
+    expect(a.doitAlerter(null, 250, deja)).toBe(false)
+  })
+
+  it('lit l’ancien format, qui ne gardait pas le plafond', () => {
+    expect(a.doitAlerter('plein', 75, 'plein')).toBe(false)
+    expect(a.doitAlerter('alerte', 75, 'alerte')).toBe(false)
+    expect(a.doitAlerter('plein', 75, 'alerte')).toBe(true)
+    // Plein hier, à 80 % aujourd'hui : le plafond a été relevé entre-temps.
+    expect(a.doitAlerter('alerte', 40, 'plein')).toBe(true)
   })
 
   it('annonce l’approche, la formule suivante, et que rien n’est bloqué', () => {
@@ -92,6 +109,8 @@ describe('Flowvent — alerte de plafond', () => {
   it("l'alerte est branchée sur la garde d'ajout", () => {
     const quotas = lire('server/utils/quotas.ts')
     expect(quotas).toMatch(/signalerSeuil\(eventId, compteur, usage \+ nombre, couverture\)/)
-    expect(quotas).toMatch(/alertesQuota/)
+    expect(quotas).toMatch(/doitAlerter\(palier, plafond, deja\[compteur\]\)/)
+    // Le plafond est retenu avec le palier : sans lui, un plafond relevé ne se verrait pas.
+    expect(quotas).toMatch(/\[compteur\]: \{ palier, plafond \}/)
   })
 })

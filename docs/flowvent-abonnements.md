@@ -50,7 +50,8 @@ créer un événement, dans la limite de ses événements en cours.
 
 - **Alerte** à 80 %, puis à la limite : un **courriel** au propriétaire, une fois par palier et par
   compteur d'événement (`signalerSeuil`, texte dans `shared/alerte-quota.ts`, paliers déjà signalés
-  dans `Event.alertesQuota`). Pas de courriel sous un plafond de 5
+  dans `Event.alertesQuota`, avec le plafond d'alors : s'il change, les paliers se signalent à
+  nouveau). Pas de courriel sous un plafond de 5
   (`PLAFOND_MINIMAL_ALERTE`), ni pour le compteur d'événements : le tableau de bord
   affiche « N événements en cours sur M ».
 - **Jauges** sur l'accueil de la gestion (`EditionJaugesFormule`) : orange dès 80 %, rouge à la

@@ -26,11 +26,36 @@ export function palierAlerte(usage: number, plafond: number | null): PalierAlert
   return null
 }
 
-/** Faut-il écrire, sachant le palier déjà signalé ? Seulement en montant d'un palier. */
-export function doitAlerter(palier: PalierAlerte | null, dejaSignale: unknown): boolean {
+/**
+ * Ce qui a déjà été signalé pour un compteur : le palier, et le plafond d'alors. Un `type` et non une
+ * `interface` : Prisma n'accepte pas une interface dans une colonne Json.
+ */
+export type AlerteSignalee = {
+  palier: PalierAlerte
+  plafond: number
+}
+
+function estPalier(v: unknown): v is PalierAlerte {
+  return v === 'alerte' || v === 'plein'
+}
+
+/**
+ * Faut-il écrire, sachant ce qui a déjà été signalé ? En montant d'un palier, ou si le plafond a
+ * changé depuis (autre formule, grille révisée) : l'ancienne alerte ne parlait pas de cette limite.
+ *
+ * `dejaSignale` vient de la base (`Event.alertesQuota`). L'ancien format n'y gardait que le palier,
+ * sans plafond : passer de `plein` à `alerte` y trahit un plafond relevé.
+ */
+export function doitAlerter(
+  palier: PalierAlerte | null,
+  plafond: number,
+  dejaSignale: unknown
+): boolean {
   if (!palier) return false
-  const deja = dejaSignale === 'alerte' || dejaSignale === 'plein' ? RANG[dejaSignale] : 0
-  return RANG[palier] > deja
+  if (estPalier(dejaSignale)) return palier !== dejaSignale
+  const deja = dejaSignale as Partial<AlerteSignalee> | null | undefined
+  if (!estPalier(deja?.palier) || deja.plafond !== plafond) return true
+  return RANG[palier] > RANG[deja.palier]
 }
 
 export interface ContenuAlerte {
