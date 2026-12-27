@@ -47,7 +47,8 @@ export const publicRoutes: PublicRoute[] = [
   { path: '/api/auth/resend-verification', methods: ['POST'] },
   { path: '/api/auth/request-password-reset', methods: ['POST'] },
   { path: '/api/auth/reset-password', methods: ['POST'] },
-  { path: '/api/auth/check-email', methods: ['POST'] },
+  // Session lue si elle existe : la limite horaire se compte alors par compte.
+  { path: '/api/auth/check-email', methods: ['POST'], hydrateSession: true },
   { path: '/api/auth/verify-reset-token', methods: ['GET'] },
 
   // ====== OAuth callbacks ======

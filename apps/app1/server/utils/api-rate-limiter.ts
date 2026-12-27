@@ -88,3 +88,17 @@ export const personSearchRateLimiter = createRateLimiter({
     return user ? `person-search:${user.id}` : 'person-search:anonymous'
   },
 })
+
+/**
+ * Rate limiter pour les commentaires envoyés à l'équipe (`POST /api/feedback`)
+ * 10 par heure, par compte ou, pour un visiteur, par adresse
+ */
+export const feedbackRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000, // 1 heure
+  max: import.meta.dev || process.env.E2E_TEST === 'true' ? 1000 : 10,
+  message: 'Trop de commentaires envoyés, veuillez réessayer dans une heure',
+  keyGenerator: (event) => {
+    const user = event.context.user
+    return user ? `feedback:${user.id}` : `feedback:${adresseDuClient(event)}`
+  },
+})
