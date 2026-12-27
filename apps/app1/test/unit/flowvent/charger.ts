@@ -92,5 +92,5 @@ export function chargerFlowvent(
     )
     return module.exports
   }
-  return charger(join(APP2, chemin))
+  return charger(resolve(APP2, chemin))
 }
