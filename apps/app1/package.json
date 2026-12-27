@@ -32,6 +32,7 @@
     "test:nuxt": "vitest --project nuxt --silent=true",
     "test:nuxt:run": "vitest run --project nuxt --silent=true",
     "test:playwright": "playwright test",
+    "test:flowvent": "playwright test --config=playwright.flowvent.config.ts",
     "test:playwright:ui": "playwright test --ui",
     "test:all": "npm run test:unit:run && npm run test:nuxt:run",
     "test:run": "vitest run --project unit --silent=true",

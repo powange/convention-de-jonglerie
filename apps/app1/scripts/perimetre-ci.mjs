@@ -136,9 +136,15 @@ export function calculerPerimetre(evenement, fichiers) {
   }
 }
 
+/** Le parcours joué contre l'image de Flowvent, qui vit dans app1 avec Playwright. */
+const FICHIERS_DU_PARCOURS_FLOWVENT = [
+  'apps/app1/playwright.flowvent.config.ts',
+  'apps/app1/scripts/flowvent-jetable.sh',
+]
+
 /**
- * La PR peut-elle casser l'image de Flowvent ? Oui si elle touche app2, un layer qu'app2 étend, ou
- * la définition du job lui-même. Si la liste des layers n'a pas pu être lue, TOUT changement de
+ * La PR peut-elle casser l'image de Flowvent, ou le parcours qui l'éprouve ? Oui si elle touche app2,
+ * un layer qu'app2 étend, le parcours, ou la définition du job lui-même. Si la liste des layers n'a pas pu être lue, TOUT changement de
  * `layers/` compte : dans le doute, on construit.
  *
  * @param {string[]} fichiers
@@ -149,6 +155,8 @@ export function touchePourFlowvent(fichiers, layersApp2) {
     (f) =>
       f.startsWith(PREFIXE_APP2) ||
       f === '.github/workflows/tests.yml' ||
+      f.startsWith('apps/app1/test/e2e/flowvent/') ||
+      FICHIERS_DU_PARCOURS_FLOWVENT.includes(f) ||
       (layersApp2.length === 0
         ? f.startsWith('layers/')
         : layersApp2.some((l) => f.startsWith(`layers/${l}/`)))
