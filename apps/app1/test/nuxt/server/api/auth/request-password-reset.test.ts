@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('../../../../../server/utils/emailService', () => ({
   sendEmail: vi.fn(),
   generatePasswordResetEmailHtml: vi.fn(),
+  getSiteUrl: () => 'https://site-configure.exemple',
   NOM_DU_SITE: 'Conventions de Jonglerie',
   SIGNATURE_COURRIEL: "L'équipe des Conventions de Jonglerie",
 }))
@@ -143,7 +144,9 @@ describe('API Request Password Reset', () => {
     })
   })
 
-  it('devrait créer un lien de réinitialisation correct', async () => {
+  // SEC-7 : le lien vient de l'adresse configurée du site, jamais de l'hôte de la requête, que le
+  // visiteur choisit.
+  it("devrait créer le lien sur l'adresse configurée, pas sur l'hôte de la requête", async () => {
     prismaMock.user.findUnique.mockResolvedValue(mockUser)
     prismaMock.passwordResetToken.create.mockResolvedValue({
       id: 1,
@@ -158,18 +161,20 @@ describe('API Request Password Reset', () => {
 
     const mockEvent = {
       request: {
-        url: 'http://localhost:3000/api/auth/request-password-reset',
+        url: 'http://hote-piege.exemple/api/auth/request-password-reset',
       },
     } as unknown as H3Event
     global.readBody.mockResolvedValue(requestBody)
 
     await requestPasswordResetHandler(mockEvent)
 
+    const { text } = mockSendEmail.mock.calls[0][0]
+    expect(text).not.toContain('hote-piege.exemple')
     expect(mockSendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: mockUser.email,
         subject: 'Réinitialisation de votre mot de passe - Conventions de Jonglerie',
-        text: expect.stringContaining('http://localhost:3000/auth/reset-password?token='),
+        text: expect.stringContaining('https://site-configure.exemple/auth/reset-password?token='),
       })
     )
   })

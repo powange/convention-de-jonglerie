@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Elegir una tabla",
     "backup_search_title": "Buscar en las copias de seguridad",
     "backup_restore_dropped_tables": "{count} tabla(s) ausente(s) de la copia de seguridad fueron eliminadas",
-    "backup_restore_step_migrations": "Aplicando las migraciones"
+    "backup_restore_step_migrations": "Aplicando las migraciones",
+    "backup_automatic": "Automática",
+    "backup_automatic_description": "Se hace una copia de seguridad cada noche. Solo se conservan las copias automáticas más recientes. Las que creas o importas nunca se borran solas.",
+    "backup_automatic_last": "Última copia de seguridad automática: {date}",
+    "backup_automatic_none": "Todavía no hay ninguna copia de seguridad automática.",
+    "backup_create_disk_full": "No hay suficiente espacio en el disco del servidor. Elimina copias de seguridad antiguas y vuelve a intentarlo.",
+    "backup_create_during_restore": "Hay una restauración en curso. Espera a que termine para crear una copia de seguridad."
   }
 }

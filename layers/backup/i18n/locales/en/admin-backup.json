@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Choose a table",
     "backup_search_title": "Search the backups",
     "backup_restore_dropped_tables": "{count} table(s) missing from the backup were dropped",
-    "backup_restore_step_migrations": "Applying migrations"
+    "backup_restore_step_migrations": "Applying migrations",
+    "backup_automatic": "Automatic",
+    "backup_automatic_description": "A backup is made every night. Only the most recent automatic backups are kept. Those you create or import are never deleted automatically.",
+    "backup_automatic_last": "Last automatic backup: {date}",
+    "backup_automatic_none": "No automatic backup yet.",
+    "backup_create_disk_full": "There is not enough space on the server disk. Delete old backups, then try again.",
+    "backup_create_during_restore": "A restore is in progress. Wait for it to finish before creating a backup."
   }
 }

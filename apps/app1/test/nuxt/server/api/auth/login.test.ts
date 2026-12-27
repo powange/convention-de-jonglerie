@@ -205,6 +205,43 @@ describe('API Login', () => {
     })
   })
 
+  // BUG-3 : l'inscription, la réinitialisation et le changement enregistrent le mot de passe tel
+  // quel. Le nettoyer avant la seule comparaison bloquait à vie un compte dont le mot de passe
+  // commence ou finit par une espace.
+  it('devrait connecter un compte dont le mot de passe commence ou finit par une espace', async () => {
+    vi.spyOn(bcrypt, 'compare').mockImplementation((password) =>
+      Promise.resolve(password === ' Password123! ')
+    )
+    prismaMock.user.findUnique.mockResolvedValueOnce(mockUser)
+    global.readBody.mockResolvedValue({
+      identifier: 'test@example.com',
+      password: ' Password123! ',
+    })
+
+    const result = await loginHandler({} as unknown as H3Event)
+
+    expect(result).toMatchObject({ success: true })
+  })
+
+  it('devrait garder le secours sans espaces pour un mot de passe collé avec une espace en trop', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce(mockUser)
+    global.readBody.mockResolvedValue({ identifier: 'test@example.com', password: 'Password123! ' })
+
+    const result = await loginHandler({} as unknown as H3Event)
+
+    expect(result).toMatchObject({ success: true })
+    expect(bcrypt.compare).toHaveBeenNthCalledWith(1, 'Password123! ', mockUser.password)
+    expect(bcrypt.compare).toHaveBeenNthCalledWith(2, 'Password123!', mockUser.password)
+  })
+
+  it("ne compare qu'une fois un mot de passe sans espace aux extrémités", async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce(mockUser)
+    global.readBody.mockResolvedValue({ identifier: 'test@example.com', password: 'Mauvais1!' })
+
+    await expect(loginHandler({} as unknown as H3Event)).rejects.toThrow('Identifiants invalides')
+    expect(bcrypt.compare).toHaveBeenCalledTimes(1)
+  })
+
   // plus de génération de JWT: la session est utilisée
 
   it('devrait appliquer le rate limiting', async () => {

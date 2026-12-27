@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { activationParFournisseur } from '#auth/server/utils/activation-par-fournisseur'
@@ -24,4 +27,17 @@ describe('activation d’un compte par Google', () => {
   ])('ne touche à rien si %s', (_, c, adresse, attestee) => {
     expect(activationParFournisseur(c, { adresse, attestee })).toBeNull()
   })
+})
+
+// La page de connexion est commune aux deux applications, mais chacune porte ses textes.
+describe('refus d’une adresse que Google n’atteste pas', () => {
+  it.each(['app1/i18n/locales/fr/auth.json', 'app2/i18n/locales/fr.json'])(
+    'a son texte dans %s',
+    (fichier) => {
+      const chemin = join(import.meta.dirname, '../../../..', fichier)
+      const { auth } = JSON.parse(readFileSync(chemin, 'utf8'))
+      expect(auth.google_email_unverified_title).toBeTruthy()
+      expect(auth.google_email_unverified_description).toBeTruthy()
+    }
+  )
 })

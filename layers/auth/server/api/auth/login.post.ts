@@ -34,9 +34,11 @@ export default wrapApiHandler<ApiSuccessResponse<LoginResponse>>(
     // Validation des données d'entrée
     const { identifier, password, rememberMe } = loginSchema.parse(body)
 
-    // Sanitisation : trim des espaces
+    // Sanitisation : trim des espaces de l'identifiant. Le mot de passe, lui, est enregistré tel
+    // quel par l'inscription, la réinitialisation et le changement : on le compare d'abord tel
+    // quel, puis sans ses espaces aux extrémités en secours (mot de passe collé avec une espace).
     const cleanIdentifier = sanitizeString(identifier)!
-    const cleanPassword = sanitizeString(password)!
+    const passwordSansEspaces = password.trim()
 
     let user = null
 
@@ -86,7 +88,11 @@ export default wrapApiHandler<ApiSuccessResponse<LoginResponse>>(
     // Avant la comparaison, qui coûte cher et dit si l'essai est bon.
     await connexionParCompteRateLimiter(user.id)
 
-    const isPasswordValid = await bcrypt.compare(cleanPassword, user.password)
+    const isPasswordValid =
+      (await bcrypt.compare(password, user.password)) ||
+      (passwordSansEspaces !== password &&
+        passwordSansEspaces.length > 0 &&
+        (await bcrypt.compare(passwordSansEspaces, user.password)))
 
     if (!isPasswordValid) {
       throw createError({

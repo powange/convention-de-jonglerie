@@ -1,4 +1,12 @@
 /**
+ * Le fournisseur déclare-t-il l'adresse vérifiée ? Google rend un booléen ; la même information
+ * circule parfois en texte dans ses jetons. Toute autre valeur, absence comprise, vaut non.
+ */
+export function adresseAttestee(attestation: unknown): boolean {
+  return attestation === true || attestation === 'true'
+}
+
+/**
  * Ce qu'une connexion par Google écrit sur un compte à l'adresse jamais vérifiée.
  *
  * Un compte préparé par un organisateur restait « en attente » pour toujours, même une fois son
@@ -17,8 +25,7 @@ export function activationParFournisseur(
   fournisseur: { adresse: string; attestee: unknown }
 ) {
   if (compte.isEmailVerified) return null
-  // Google rend un booléen ; la même information circule parfois en texte dans ses jetons.
-  if (fournisseur.attestee !== true && fournisseur.attestee !== 'true') return null
+  if (!adresseAttestee(fournisseur.attestee)) return null
   if (compte.email.toLowerCase() !== fournisseur.adresse.toLowerCase()) return null
   return {
     isEmailVerified: true,

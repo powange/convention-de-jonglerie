@@ -38,6 +38,18 @@
         </p>
       </div>
 
+      <!-- Refus de la route /auth/google : on dit pourquoi, et par où passer. -->
+      <UAlert
+        v-if="route.query.erreur === 'google-adresse-non-verifiee'"
+        color="warning"
+        variant="subtle"
+        icon="i-heroicons-exclamation-triangle"
+        :title="$t('auth.google_email_unverified_title')"
+        :description="$t('auth.google_email_unverified_description')"
+        class="mb-6"
+        data-testid="refus-google"
+      />
+
       <!-- Card principale -->
       <UCard class="shadow-xl border-0 backdrop-blur-sm bg-white/80 dark:bg-gray-800/80">
         <!-- Étape 1: Saisie email -->
@@ -459,6 +471,7 @@ const onFacebookLogin = async () => {
 const authStore = useAuthStore()
 const toast = useToast()
 const router = useRouter()
+const route = useRoute()
 const { t } = useI18n()
 
 // Middleware pour rediriger les utilisateurs connectés

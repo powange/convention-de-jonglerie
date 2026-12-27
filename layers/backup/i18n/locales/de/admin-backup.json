@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Eine Tabelle auswählen",
     "backup_search_title": "Sicherungen durchsuchen",
     "backup_restore_dropped_tables": "{count} in der Sicherung fehlende Tabelle(n) wurden gelöscht",
-    "backup_restore_step_migrations": "Migrationen werden angewendet"
+    "backup_restore_step_migrations": "Migrationen werden angewendet",
+    "backup_automatic": "Automatisch",
+    "backup_automatic_description": "Jede Nacht wird ein Backup erstellt. Nur die neuesten automatischen Backups werden aufbewahrt. Backups, die du erstellst oder importierst, werden nie automatisch gelöscht.",
+    "backup_automatic_last": "Letztes automatisches Backup: {date}",
+    "backup_automatic_none": "Noch kein automatisches Backup.",
+    "backup_create_disk_full": "Auf der Festplatte des Servers ist nicht genug Platz. Lösche alte Backups und versuche es erneut.",
+    "backup_create_during_restore": "Eine Wiederherstellung läuft. Warte, bis sie abgeschlossen ist, bevor du ein Backup erstellst."
   }
 }

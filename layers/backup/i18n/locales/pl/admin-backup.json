@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Wybierz tabelę",
     "backup_search_title": "Szukaj w kopiach zapasowych",
     "backup_restore_dropped_tables": "Usunięto {count} tabel(e) nieobecnych w kopii zapasowej",
-    "backup_restore_step_migrations": "Stosowanie migracji"
+    "backup_restore_step_migrations": "Stosowanie migracji",
+    "backup_automatic": "Automatyczna",
+    "backup_automatic_description": "Kopia zapasowa jest tworzona każdej nocy. Przechowywane są tylko najnowsze kopie automatyczne. Kopie, które tworzysz lub importujesz, nigdy nie są usuwane automatycznie.",
+    "backup_automatic_last": "Ostatnia automatyczna kopia zapasowa: {date}",
+    "backup_automatic_none": "Nie ma jeszcze żadnej automatycznej kopii zapasowej.",
+    "backup_create_disk_full": "Na dysku serwera jest za mało miejsca. Usuń stare kopie zapasowe i spróbuj ponownie.",
+    "backup_create_during_restore": "Trwa przywracanie. Poczekaj na jego zakończenie, zanim utworzysz kopię zapasową."
   }
 }

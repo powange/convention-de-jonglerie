@@ -3,7 +3,10 @@ import { randomBytes } from 'node:crypto'
 import { sendRedirect, getQuery, setCookie, getCookie, getRequestURL, createError } from 'h3'
 import { $fetch } from 'ofetch'
 
-import { activationParFournisseur } from '#auth/server/utils/activation-par-fournisseur'
+import {
+  activationParFournisseur,
+  adresseAttestee,
+} from '#auth/server/utils/activation-par-fournisseur'
 import { utilisateurDeSession } from '#auth/shared/utils/utilisateur-de-session'
 import { getEmailHash } from '#server/utils/email-hash'
 import { sanitizeReturnTo } from '#server/utils/safe-redirect'
@@ -146,6 +149,20 @@ export default defineEventHandler(async (event) => {
    */
   let dbUser = providerId ? await prisma.user.findUnique({ where: { googleId: providerId } }) : null
   if (!dbUser) {
+    /*
+     * ⚠️ PASSÉ CE POINT, L'ADRESSE SEULE DÉSIGNE LE COMPTE, à rattacher ou à créer : il faut que
+     * Google la déclare vérifiée, sans quoi elle peut être celle de quelqu'un d'autre. Un compte
+     * déjà lié n'est pas concerné, son identifiant fait foi.
+     */
+    if (!adresseAttestee(userInfo?.email_verified)) {
+      const destination = sanitizeReturnTo(getCookie(event, 'oauth_returnTo'), '')
+      setCookie(event, 'oauth_returnTo', '', { maxAge: 0 })
+      const connexion = new URL('/login', url.origin)
+      connexion.searchParams.set('erreur', 'google-adresse-non-verifiee')
+      if (destination) connexion.searchParams.set('returnTo', destination)
+      return sendRedirect(event, `${connexion.pathname}${connexion.search}`)
+    }
+
     dbUser = await prisma.user.findUnique({ where: { email } })
   }
 
