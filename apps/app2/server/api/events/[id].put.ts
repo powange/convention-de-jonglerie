@@ -1,28 +1,16 @@
 import { z } from 'zod'
 
+import {
+  FIN_AVANT_DEBUT,
+  finApresDebut,
+  instantDe,
+  schemaFuseau,
+  schemaHorloge,
+} from '../../../shared/dates-evenement'
 import { afficheAEnregistrer } from '../../utils/affiche-evenement'
 import { droitsSurEvenement } from '../../utils/droits-evenement'
 import { idDepuisLaRoute } from '../../utils/evenement-public'
 import { geocoderAdresse } from '../../utils/geocodage'
-
-import { fuseauUtilisable, versInstant } from '#core/shared/utils/fuseau-edition'
-
-/**
- * Modifie un événement : nom, description, lieu, dates de début et de fin, fuseau — et ce que
- * montre sa page publique : adresse (et ses coordonnées GPS), contact, affiche, liens, et le
- * choix de la rendre publique.
- *
- * Les champs de la page publique sont FACULTATIFS : absents, ils ne changent pas (un client ouvert
- * avant leur ajout continue d'enregistrer sans les effacer).
- *
- * Les dates arrivent en HORLOGE MURALE (`AAAA-MM-JJTHH:MM`, ce que montre un champ date-heure) et
- * sont ancrées ICI dans le fuseau de l'événement — jamais dans celui du navigateur : un
- * organisateur à Paris qui saisit 10 h pour un événement à Montréal enregistre 10 h à Montréal.
- */
-const horloge = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Date et heure invalides')
-  .nullable()
 
 /** Texte court facultatif : vide → null. */
 const texte = (max: number) => z.string().trim().max(max).nullable().optional()
@@ -38,14 +26,26 @@ const lien = z
   .nullable()
   .optional()
 
+/**
+ * Modifie un événement : nom, description, lieu, dates de début et de fin, fuseau — et ce que
+ * montre sa page publique : adresse (et ses coordonnées GPS), contact, affiche, liens, et le
+ * choix de la rendre publique.
+ *
+ * Les champs de la page publique sont FACULTATIFS : absents, ils ne changent pas (un client ouvert
+ * avant leur ajout continue d'enregistrer sans les effacer).
+ *
+ * Les dates arrivent en HORLOGE MURALE (`AAAA-MM-JJTHH:MM`, ce que montre un champ date-heure) et
+ * sont ancrées ICI dans le fuseau de l'événement — jamais dans celui du navigateur : un
+ * organisateur à Paris qui saisit 10 h pour un événement à Montréal enregistre 10 h à Montréal.
+ */
 const schema = z
   .object({
     name: z.string().trim().min(1, "Le nom de l'événement est requis").max(200),
     description: z.string().trim().max(5000).nullable(),
     location: z.string().trim().max(200).nullable(),
-    timezone: z.string().refine((f) => !!fuseauUtilisable(f), 'Fuseau horaire inconnu'),
-    debut: horloge,
-    fin: horloge,
+    timezone: schemaFuseau,
+    debut: schemaHorloge,
+    fin: schemaHorloge,
     addressLine1: texte(191),
     addressLine2: texte(191),
     postalCode: texte(20),
@@ -72,10 +72,7 @@ const schema = z
     latitude: z.number().min(-90).max(90).nullable().optional(),
     longitude: z.number().min(-180).max(180).nullable().optional(),
   })
-  .refine((d) => !d.debut || !d.fin || d.fin >= d.debut, {
-    message: 'La fin doit suivre le début',
-    path: ['fin'],
-  })
+  .refine(finApresDebut, { message: FIN_AVANT_DEBUT, path: ['fin'] })
 
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event)
@@ -144,8 +141,8 @@ export default defineEventHandler(async (event) => {
       description: d.description || null,
       location: d.location || null,
       timezone: d.timezone,
-      startDate: d.debut ? new Date(versInstant(d.debut, d.timezone)) : null,
-      endDate: d.fin ? new Date(versInstant(d.fin, d.timezone)) : null,
+      startDate: instantDe(d.debut, d.timezone),
+      endDate: instantDe(d.fin, d.timezone),
       addressLine1: facultatif(d.addressLine1),
       addressLine2: facultatif(d.addressLine2),
       postalCode: facultatif(d.postalCode),
