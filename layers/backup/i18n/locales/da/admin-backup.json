@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Vælg en tabel",
     "backup_search_title": "Søg i sikkerhedskopierne",
     "backup_restore_dropped_tables": "{count} tabel(ler), der mangler i sikkerhedskopien, er blevet slettet",
-    "backup_restore_step_migrations": "Anvender migreringer"
+    "backup_restore_step_migrations": "Anvender migreringer",
+    "backup_automatic": "Automatisk",
+    "backup_automatic_description": "Der laves en backup hver nat. Kun de nyeste automatiske backups gemmes. Dem, du selv opretter eller importerer, slettes aldrig automatisk.",
+    "backup_automatic_last": "Seneste automatiske backup: {date}",
+    "backup_automatic_none": "Ingen automatisk backup endnu.",
+    "backup_create_disk_full": "Der er ikke plads nok på serverens disk. Slet gamle backups, og prøv igen.",
+    "backup_create_during_restore": "En gendannelse er i gang. Vent, til den er færdig, før du opretter en backup."
   }
 }

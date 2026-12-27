@@ -7,6 +7,7 @@ import { wrapApiHandler } from '#server/utils/api-helpers'
 import { createFutureDate, TOKEN_DURATIONS } from '#server/utils/date-utils'
 import {
   generatePasswordResetEmailHtml,
+  getSiteUrl,
   NOM_DU_SITE,
   sendEmail,
   SIGNATURE_COURRIEL,
@@ -51,8 +52,9 @@ export default wrapApiHandler(
       },
     })
 
-    // Créer le lien de réinitialisation
-    const resetLink = `${getRequestURL(event).origin}/auth/reset-password?token=${token}`
+    // Créer le lien de réinitialisation. ⚠️ Sur l'adresse CONFIGURÉE du site, jamais sur l'hôte de
+    // la requête : le visiteur le choisit, et ce lien porte un jeton qui ouvre le compte.
+    const resetLink = `${getSiteUrl()}/auth/reset-password?token=${token}`
 
     // Envoyer l'email
     const salutation = nomDeSalutation(user)

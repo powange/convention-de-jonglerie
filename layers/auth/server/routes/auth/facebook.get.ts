@@ -150,6 +150,8 @@ export default defineEventHandler(async (event) => {
       return sendRedirect(event, '/login')
     }
 
+    // Pas de contrôle « adresse vérifiée » comme pour Google : l'API de Facebook ne rend aucun
+    // indicateur, et n'envoie pas d'adresse du tout quand elle n'en a pas de valide.
     dbUser = await prisma.user.findUnique({ where: { email } })
 
     // Créer l'utilisateur si inexistant

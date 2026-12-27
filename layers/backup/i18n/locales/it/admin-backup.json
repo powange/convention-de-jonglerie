@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Scegli una tabella",
     "backup_search_title": "Cerca nei backup",
     "backup_restore_dropped_tables": "{count} tabella/e assente/i dal backup sono state eliminate",
-    "backup_restore_step_migrations": "Applicazione delle migrazioni"
+    "backup_restore_step_migrations": "Applicazione delle migrazioni",
+    "backup_automatic": "Automatico",
+    "backup_automatic_description": "Ogni notte viene creato un backup. Vengono conservati solo i backup automatici più recenti. Quelli che crei o importi non vengono mai eliminati automaticamente.",
+    "backup_automatic_last": "Ultimo backup automatico: {date}",
+    "backup_automatic_none": "Nessun backup automatico per ora.",
+    "backup_create_disk_full": "Non c'è abbastanza spazio sul disco del server. Elimina i vecchi backup e riprova.",
+    "backup_create_during_restore": "È in corso un ripristino. Attendi che finisca prima di creare un backup."
   }
 }

@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Vyberte tabulku",
     "backup_search_title": "Hledat v zálohách",
     "backup_restore_dropped_tables": "Bylo odstraněno {count} tabulek, které v záloze chybí",
-    "backup_restore_step_migrations": "Použití migrací"
+    "backup_restore_step_migrations": "Použití migrací",
+    "backup_automatic": "Automatická",
+    "backup_automatic_description": "Záloha se vytváří každou noc. Uchovávají se pouze nejnovější automatické zálohy. Zálohy, které vytvoříte nebo importujete, se nikdy nemažou automaticky.",
+    "backup_automatic_last": "Poslední automatická záloha: {date}",
+    "backup_automatic_none": "Zatím žádná automatická záloha.",
+    "backup_create_disk_full": "Na disku serveru není dost místa. Odstraňte staré zálohy a zkuste to znovu.",
+    "backup_create_during_restore": "Probíhá obnovení. Před vytvořením zálohy počkejte na jeho dokončení."
   }
 }

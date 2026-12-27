@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Оберіть таблицю",
     "backup_search_title": "Шукати в резервних копіях",
     "backup_restore_dropped_tables": "Видалено таблиць, відсутніх у резервній копії: {count}",
-    "backup_restore_step_migrations": "Застосування міграцій"
+    "backup_restore_step_migrations": "Застосування міграцій",
+    "backup_automatic": "Автоматична",
+    "backup_automatic_description": "Резервна копія створюється щоночі. Зберігаються лише найновіші автоматичні копії. Копії, які ви створюєте або імпортуєте, ніколи не видаляються автоматично.",
+    "backup_automatic_last": "Остання автоматична резервна копія: {date}",
+    "backup_automatic_none": "Автоматичних резервних копій поки немає.",
+    "backup_create_disk_full": "На диску сервера недостатньо місця. Видаліть старі резервні копії та спробуйте ще раз.",
+    "backup_create_during_restore": "Триває відновлення. Дочекайтеся його завершення, щоб створити резервну копію."
   }
 }

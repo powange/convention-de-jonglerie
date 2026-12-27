@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Välj en tabell",
     "backup_search_title": "Sök i säkerhetskopiorna",
     "backup_restore_dropped_tables": "{count} tabell(er) som saknas i säkerhetskopian har tagits bort",
-    "backup_restore_step_migrations": "Tillämpar migreringar"
+    "backup_restore_step_migrations": "Tillämpar migreringar",
+    "backup_automatic": "Automatisk",
+    "backup_automatic_description": "En säkerhetskopia görs varje natt. Endast de senaste automatiska säkerhetskopiorna sparas. De du skapar eller importerar raderas aldrig automatiskt.",
+    "backup_automatic_last": "Senaste automatiska säkerhetskopia: {date}",
+    "backup_automatic_none": "Ingen automatisk säkerhetskopia ännu.",
+    "backup_create_disk_full": "Det finns inte tillräckligt med utrymme på serverns disk. Ta bort gamla säkerhetskopior och försök igen.",
+    "backup_create_during_restore": "En återställning pågår. Vänta tills den är klar innan du skapar en säkerhetskopia."
   }
 }

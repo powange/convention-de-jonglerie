@@ -72,6 +72,12 @@
     "backup_search_table_placeholder": "Kies een tabel",
     "backup_search_title": "Zoeken in de back-ups",
     "backup_restore_dropped_tables": "{count} tabel(len) die in de back-up ontbreken, zijn verwijderd",
-    "backup_restore_step_migrations": "Migraties worden toegepast"
+    "backup_restore_step_migrations": "Migraties worden toegepast",
+    "backup_automatic": "Automatisch",
+    "backup_automatic_description": "Elke nacht wordt er een backup gemaakt. Alleen de recentste automatische backups worden bewaard. Backups die je zelf maakt of importeert, worden nooit automatisch verwijderd.",
+    "backup_automatic_last": "Laatste automatische backup: {date}",
+    "backup_automatic_none": "Nog geen automatische backup.",
+    "backup_create_disk_full": "Er is niet genoeg ruimte op de schijf van de server. Verwijder oude backups en probeer het opnieuw.",
+    "backup_create_during_restore": "Er wordt een backup hersteld. Wacht tot dit klaar is voordat je een backup maakt."
   }
 }
