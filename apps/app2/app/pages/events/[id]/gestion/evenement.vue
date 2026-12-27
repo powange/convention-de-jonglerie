@@ -600,40 +600,58 @@ async function copierLienApplication() {
   }
 }
 
-const { execute: enregistrer, loading: enregistrement } = useApiAction(
-  `/api/events/${refEvenement}`,
-  {
-    method: 'PUT',
-    body: () => ({
-      name: etat.name,
-      description: etat.description || null,
-      location: etat.location || null,
-      timezone: etat.timezone,
-      debut: etat.debut || null,
-      fin: etat.fin || null,
-      addressLine1: etat.addressLine1,
-      addressLine2: etat.addressLine2,
-      postalCode: etat.postalCode,
-      city: etat.city,
-      country: etat.country,
-      imageUrl: etat.imageUrl || null,
-      appIconUrl: etat.appIconUrl || null,
-      officialWebsiteUrl: etat.officialWebsiteUrl.trim(),
-      ticketingUrl: etat.ticketingUrl.trim(),
-      facebookUrl: etat.facebookUrl.trim(),
-      instagramUrl: etat.instagramUrl.trim(),
-      pagePublique: etat.pagePublique,
-      contactEmail: etat.contactEmail.trim(),
-      latitude: versNombre(etat.latitude),
-      longitude: versNombre(etat.longitude),
-    }),
-    successMessage: { title: 'Événement mis à jour' },
-    errorMessages: { default: "L'événement n'a pas pu être enregistré" },
-    onSuccess: async () => {
-      await refresh()
-      // L'en-tête et les pages bénévoles lisent l'événement dans le store : on le rafraîchit.
-      await editionStore.fetchEditionById(id, { force: true }).catch(() => null)
-    },
-  }
-)
+/** Ce que l'écran dit d'une adresse enregistrée sans repère sur la carte. */
+const POSITION_MANQUANTE: Record<string, string> = {
+  introuvable:
+    'Cette adresse est introuvable. Vérifiez-la, ou saisissez la latitude et la longitude à la main.',
+  indisponible:
+    "Le service de cartes ne répond pas. Choisissez l'adresse dans la recherche un peu plus tard, ou saisissez la latitude et la longitude à la main.",
+}
+
+const { execute: enregistrer, loading: enregistrement } = useApiAction<
+  unknown,
+  { position?: string }
+>(`/api/events/${refEvenement}`, {
+  method: 'PUT',
+  body: () => ({
+    name: etat.name,
+    description: etat.description || null,
+    location: etat.location || null,
+    timezone: etat.timezone,
+    debut: etat.debut || null,
+    fin: etat.fin || null,
+    addressLine1: etat.addressLine1,
+    addressLine2: etat.addressLine2,
+    postalCode: etat.postalCode,
+    city: etat.city,
+    country: etat.country,
+    imageUrl: etat.imageUrl || null,
+    appIconUrl: etat.appIconUrl || null,
+    officialWebsiteUrl: etat.officialWebsiteUrl.trim(),
+    ticketingUrl: etat.ticketingUrl.trim(),
+    facebookUrl: etat.facebookUrl.trim(),
+    instagramUrl: etat.instagramUrl.trim(),
+    pagePublique: etat.pagePublique,
+    contactEmail: etat.contactEmail.trim(),
+    latitude: versNombre(etat.latitude),
+    longitude: versNombre(etat.longitude),
+  }),
+  successMessage: { title: 'Événement mis à jour' },
+  errorMessages: { default: "L'événement n'a pas pu être enregistré" },
+  onSuccess: async ({ position }) => {
+    const manque = position && POSITION_MANQUANTE[position]
+    if (manque) {
+      toast.add({
+        title: "L'événement n'a plus de repère sur la carte",
+        description: manque,
+        icon: 'i-heroicons-map-pin',
+        color: 'warning',
+        duration: 15000,
+      })
+    }
+    await refresh()
+    // L'en-tête et les pages bénévoles lisent l'événement dans le store : on le rafraîchit.
+    await editionStore.fetchEditionById(id, { force: true }).catch(() => null)
+  },
+})
 </script>

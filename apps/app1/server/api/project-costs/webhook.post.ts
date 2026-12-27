@@ -51,9 +51,11 @@ export default wrapApiHandler(
           }
         }
 
-        await prisma.coffeeDonation.upsert({
-          where: { stripeSessionId: session.id },
-          create: {
+        // Stripe relivre un événement dont il n'a pas reçu l'accusé, parfois deux fois en même temps.
+        // `skipDuplicates` laisse la base trancher : une seule livraison CRÉE le don, et elle seule
+        // l'annonce.
+        const { count: nouveau } = await prisma.coffeeDonation.createMany({
+          data: {
             stripeSessionId: session.id,
             quantity,
             totalCents: session.amount_total || quantity * 100,
@@ -62,23 +64,26 @@ export default wrapApiHandler(
             email: session.customer_details?.email || null,
             customerName: session.customer_details?.name || null,
           },
-          update: {
-            // Mettre à jour les frais s'ils étaient null
-            ...(feeCents !== null && { feeCents }),
-            ...(netCents !== null && { netCents }),
-          },
+          skipDuplicates: true,
         })
 
-        // Notifier les administrateurs
-        await safeNotify(
-          () =>
-            NotificationHelpers.coffeeDonationReceived(
-              quantity,
-              session.amount_total || quantity * 100,
-              session.customer_details?.name || null
-            ),
-          'notification don café reçu'
-        )
+        if (nouveau) {
+          await safeNotify(
+            () =>
+              NotificationHelpers.coffeeDonationReceived(
+                quantity,
+                session.amount_total || quantity * 100,
+                session.customer_details?.name || null
+              ),
+            'notification don café reçu'
+          )
+        } else if (feeCents !== null && netCents !== null) {
+          // Relivraison : les frais, absents la première fois, peuvent être connus maintenant.
+          await prisma.coffeeDonation.update({
+            where: { stripeSessionId: session.id },
+            data: { feeCents, netCents },
+          })
+        }
       }
     }
 
