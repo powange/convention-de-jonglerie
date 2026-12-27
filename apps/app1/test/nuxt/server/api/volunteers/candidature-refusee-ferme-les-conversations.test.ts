@@ -171,6 +171,23 @@ describe('une candidature refusée ferme ses conversations', () => {
     expect(retirerDesOrganisateurs).not.toHaveBeenCalled()
   })
 
+  it('supprimer un bénévole lui retire ses créneaux, sur cette édition seulement', async () => {
+    // Les créneaux tiennent à la personne et non à la candidature : la cascade les laissait, et
+    // un créneau de contrôle d'accès ouvre la validation des entrées.
+    const tx = {
+      volunteerAssignment: { deleteMany: vi.fn() },
+      editionVolunteerApplication: { delete: vi.fn() },
+    }
+    prismaMock.$transaction.mockImplementation((travail: any) => travail(tx))
+
+    await supprimer(evenement as any)
+
+    expect(tx.volunteerAssignment.deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { userId: BENEVOLE, timeSlot: { eventId: EDITION } },
+    })
+    expect(tx.editionVolunteerApplication.delete).toHaveBeenCalledTimes(1)
+  })
+
   it('ferme les conversations AVANT de supprimer la candidature', async () => {
     await supprimer(evenement as any)
 

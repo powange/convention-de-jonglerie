@@ -34,13 +34,13 @@ import { describe, expect, it } from 'vitest'
  */
 const SOURCE = join(
   import.meta.dirname,
-  '../../../../../layers/ticketing/server/api/editions/[id]/ticketing/validate-entry.post.ts'
+  '../../../../../layers/ticketing/server/utils/ticketing/annoncer-les-arrivees.ts'
 )
 
 const code = () => readFileSync(SOURCE, 'utf8')
 // La lecture passe désormais par le contrat d'hôte `organisateursHabilitesSurLesArtistes` (commun à
-// l'appel à spectacles, et que Flowvent fournit à sa façon) ; l'invariant ne change pas : UNE
-// lecture, AVANT la boucle sur les participants.
+// l'appel à spectacles, et que Flowvent fournit à sa façon), et l'annonce vit dans son propre
+// fichier ; l'invariant ne change pas : UNE lecture, AVANT la boucle sur les artistes.
 
 describe('guichet — la lecture des habilitations est hors de la boucle', () => {
   it('⚠️ LA REQUÊTE PRÉCÈDE LA BOUCLE SUR LES PARTICIPANTS', () => {
@@ -48,7 +48,7 @@ describe('guichet — la lecture des habilitations est hors de la boucle', () =>
     const requete = src.indexOf(
       'const responsablesDesArtistes = await organisateursHabilitesSurLesArtistes('
     )
-    const boucle = src.indexOf('for (const artistId of body.participantIds)')
+    const boucle = src.indexOf('for (const artiste of artistes)')
 
     expect(requete, 'la lecture des habilitations a disparu').toBeGreaterThan(-1)
     expect(boucle, 'la boucle sur les artistes a disparu').toBeGreaterThan(-1)
@@ -72,6 +72,6 @@ describe('guichet — la lecture des habilitations est hors de la boucle', () =>
   })
 
   it('le balayage lit bien le fichier — il ne conclut pas sur le vide', () => {
-    expect(code().length, 'source vide ou introuvable').toBeGreaterThan(15000)
+    expect(code().length, 'source vide ou introuvable').toBeGreaterThan(2000)
   })
 })
