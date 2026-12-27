@@ -89,6 +89,9 @@ services:
       NUXT_HOST: '0.0.0.0'
       NUXT_PORT: '3000'
       NODE_ENV: 'production'
+      # Sauvegardes automatiques gardées (une par nuit, layer backup) ; 0 les éteint. Deux suffisent
+      # ici : ce ne sont que des essais, et l'hôte partage son disque avec la production.
+      SAUVEGARDES_AUTO_CONSERVEES: ${SAUVEGARDES_AUTO_CONSERVEES:-2}
       NUXT_ENV: 'release'
       # Photos de profil déposées : sur le volume ci-dessous, qui survit aux redéploiements.
       NUXT_FILE_STORAGE_MOUNT: '/uploads'

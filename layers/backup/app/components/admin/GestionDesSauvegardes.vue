@@ -196,6 +196,18 @@
             {{ $t('common.refresh') }}
           </UButton>
         </div>
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          {{ $t('admin.backup_automatic_description') }}
+        </p>
+        <p v-if="!loadingBackups" class="mt-1 text-sm font-medium">
+          {{
+            derniereAutomatique
+              ? $t('admin.backup_automatic_last', {
+                  date: formatDate(derniereAutomatique.createdAt),
+                })
+              : $t('admin.backup_automatic_none')
+          }}
+        </p>
       </template>
 
       <div v-if="loadingBackups" class="text-center py-6">
@@ -233,6 +245,10 @@
                 <UBadge v-else color="neutral" variant="subtle" size="sm">
                   <UIcon name="i-heroicons-circle-stack" class="h-3 w-3" />
                   SQL uniquement
+                </UBadge>
+                <UBadge v-if="backup.automatique" color="info" variant="subtle" size="sm">
+                  <UIcon name="i-heroicons-clock" class="h-3 w-3" />
+                  {{ $t('admin.backup_automatic') }}
                 </UBadge>
               </div>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
@@ -348,9 +364,12 @@ interface Backup {
   createdAt: string
   size: number
   type?: 'archive' | 'sql'
+  automatique?: boolean
 }
 
 const backups = ref<Backup[]>([])
+// La liste arrive triée, la plus récente en premier.
+const derniereAutomatique = computed(() => backups.value.find((b) => b.automatique))
 const fileInput = ref<HTMLInputElement>()
 
 // Fonctions utilitaires
@@ -389,7 +408,11 @@ const { execute: executeCreateBackup, loading: creating } = useApiAction<
 >('/api/admin/backup/create', {
   method: 'POST',
   silentSuccess: true,
-  errorMessages: { default: t('admin.backup_create_error') },
+  errorMessages: {
+    default: t('admin.backup_create_error'),
+    409: t('admin.backup_create_during_restore'),
+    507: t('admin.backup_create_disk_full'),
+  },
   onSuccess: async (response: { filename: string }) => {
     toast.add({
       color: 'success',

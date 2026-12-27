@@ -37,6 +37,14 @@ export const TACHES_PLANIFIEES: TachePlanifiee[] = [
     cronExpression: '15 * * * *',
   },
   {
+    // Commune à app1 (layers/backup/server/tasks/), vingt minutes après elle : les deux sites
+    // partagent un hôte.
+    name: 'sauvegarde-automatique',
+    description:
+      'Sauvegarde la base et les fichiers déposés, puis efface les plus anciennes sauvegardes automatiques',
+    cronExpression: '5 4 * * *',
+  },
+  {
     // Propre à Flowvent (server/tasks/ de l'app) : le paiement est simulé, aucun abonnement ne se
     // renouvelle seul ; on prévient 15 jours avant la fin de la période (shared/rappel-fin-abonnement.ts).
     name: 'subscription-end-reminders',
