@@ -375,5 +375,7 @@ const startSearch = () => {
 
 onBeforeUnmount(closeStream)
 
-loadSchema()
+// Au montage et non pendant le `setup` : au rendu serveur, l'appel part sans la session, échoue, et
+// l'écran s'ouvrait sur un message d'erreur.
+onMounted(() => loadSchema())
 </script>

@@ -98,6 +98,14 @@ export const TACHES_PLANIFIEES: TachePlanifiee[] = [
     category: 'Maintenance',
   },
   {
+    name: 'sauvegarde-automatique',
+    description:
+      'Sauvegarde la base et les fichiers déposés, puis efface les plus anciennes sauvegardes automatiques',
+    schedule: 'Quotidien à 3h45 (heure de Paris)',
+    cronExpression: '45 3 * * *',
+    category: 'Maintenance',
+  },
+  {
     name: 'cleanup-inactive-subscriptions',
     description: 'Nettoie les subscriptions push inactives',
     schedule: 'Quotidien à 4h (heure de Paris)',

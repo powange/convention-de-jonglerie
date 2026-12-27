@@ -1,8 +1,14 @@
 {
   "admin": {
+    "backup_automatic": "Automatique",
+    "backup_automatic_description": "Une sauvegarde est faite chaque nuit. Seules les sauvegardes automatiques les plus récentes sont gardées. Celles que vous créez ou importez ne sont jamais effacées toutes seules.",
+    "backup_automatic_last": "Dernière sauvegarde automatique : {date}",
+    "backup_automatic_none": "Aucune sauvegarde automatique pour l'instant.",
     "backup_create": "Créer une sauvegarde",
     "backup_create_button": "Créer la sauvegarde",
     "backup_create_description": "Créer une sauvegarde complète de la base de données au format SQL",
+    "backup_create_disk_full": "Il n'y a pas assez de place sur le disque du serveur. Supprimez d'anciennes sauvegardes, puis réessayez.",
+    "backup_create_during_restore": "Une restauration est en cours. Attendez qu'elle se termine pour créer une sauvegarde.",
     "backup_create_error": "Erreur lors de la création de la sauvegarde",
     "backup_create_success": "Sauvegarde créée avec succès",
     "backup_create_success_description": "La sauvegarde {filename} a été créée avec succès",

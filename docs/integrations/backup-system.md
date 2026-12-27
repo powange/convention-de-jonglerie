@@ -38,6 +38,26 @@ Le système de sauvegarde utilise les outils natifs MySQL (`mysqldump` et `mysql
 - Suppression sécurisée des sauvegardes obsolètes
 - Confirmation utilisateur requise
 
+## Sauvegarde automatique
+
+Chaque nuit, la tâche `sauvegarde-automatique` (`layers/backup/server/tasks/`) fait la même archive
+que le bouton : la base et les fichiers déposés. Elle tourne sur app1 à 3 h 45 et sur Flowvent à
+4 h 05, heure de Paris.
+
+- **Copies gardées** : `SAUVEGARDES_AUTO_CONSERVEES`, 7 en production et 2 en release. `0` éteint la
+  tâche.
+- **Purge** : après une réussite seulement, et sur les seuls fichiers nommés
+  `<site>-<environnement>-auto-<date>.tar.gz`. Une sauvegarde manuelle ou importée n'est jamais
+  effacée.
+- **Disque** : la sauvegarde est refusée s'il ne doit pas rester 500 Mo libres après elle. Cela vaut
+  aussi pour le bouton.
+- **Échec** : chaque administrateur reçoit une notification ; le détail est dans les journaux
+  (`[CRON sauvegarde-automatique]`).
+- **Restauration en cours** : aucune sauvegarde n'est faite, la base étant à moitié écrite.
+
+⚠️ Les archives restent sur le même serveur que la base. Elles protègent d'une erreur ou d'une
+migration ratée, pas de la perte du serveur : téléchargez-en une régulièrement.
+
 ## Architecture technique
 
 ### APIs disponibles
@@ -165,19 +185,20 @@ Cette modification est appliquée aux stages `base` et `runtime` du Dockerfile.
 
 ### Taille des sauvegardes
 
-- **Buffer maximum** : 50MB pour la création, 100MB pour la restauration
-- **Timeout** : Délais configurables selon la taille de la base
+- **Création** : écrite sur le disque en flux, sans plafond autre que la place libre
+- **Restauration depuis un fichier envoyé** : 100 Mo
 
 ### Concurrence
 
-- Une seule opération de sauvegarde/restauration à la fois recommandée
+- Une seule sauvegarde à la fois : une seconde demande reçoit le résultat de la première
+- Aucune sauvegarde pendant une restauration
 - Les opérations de lecture (liste, téléchargement) peuvent être simultanées
 
 ## Maintenance
 
 ### Nettoyage périodique
 
-Il est recommandé de supprimer régulièrement les anciennes sauvegardes pour économiser l'espace de stockage.
+Les sauvegardes automatiques se purgent seules. Les autres sont à supprimer à la main quand elles ne servent plus.
 
 ### Monitoring
 
@@ -199,10 +220,10 @@ Il est recommandé de supprimer régulièrement les anciennes sauvegardes pour �
 - **Cause** : Configuration de connexion incorrecte
 - **Solution** : Vérifier la variable `DATABASE_URL`
 
-#### "File too large"
+#### « Espace disque insuffisant »
 
-- **Cause** : Sauvegarde dépassant la limite du buffer
-- **Solution** : Augmenter `maxBuffer` dans les APIs
+- **Cause** : pas assez de place pour le dump, l'archive et la marge de 500 Mo
+- **Solution** : supprimer d'anciennes sauvegardes, ou libérer de la place sur l'hôte
 
 ### Debugging
 

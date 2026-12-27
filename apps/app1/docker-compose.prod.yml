@@ -104,6 +104,8 @@ services:
       NUXT_HOST: '0.0.0.0'
       NUXT_PORT: '3000'
       NODE_ENV: 'production'
+      # Sauvegardes automatiques gardées (une par nuit, layer backup) ; 0 les éteint.
+      SAUVEGARDES_AUTO_CONSERVEES: ${SAUVEGARDES_AUTO_CONSERVEES:-7}
       # URL Ollama avec hostname Docker
       OLLAMA_BASE_URL: '${OLLAMA_BASE_URL:-http://ollama:11434}'
     volumes:

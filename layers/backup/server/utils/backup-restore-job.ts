@@ -6,6 +6,7 @@ import path from 'path'
 import { Transform } from 'stream'
 import { promisify } from 'util'
 
+import { connexionMysql } from './backup-connexion'
 import { backupsDir } from './backup-files'
 
 import {
@@ -196,8 +197,7 @@ function executerDump(cheminSql: string, etat: EtatRestauration): Promise<void> 
     return Promise.reject(erreur)
   }
 
-  const dbUrl = new URL(databaseUrl)
-  const dbName = dbUrl.pathname.slice(1)
+  const connexion = connexionMysql(databaseUrl)
   const tables = new Set<string>()
   let derniereEcriture = 0
 
@@ -213,8 +213,8 @@ function executerDump(cheminSql: string, etat: EtatRestauration): Promise<void> 
     // - MYSQL_PWD évite d'exposer le mot de passe dans la liste des processus
     const mysqlProcess = spawn(
       'mysql',
-      [`-h${dbUrl.hostname}`, `-P${dbUrl.port || '3306'}`, `-u${dbUrl.username}`, dbName],
-      { env: { ...process.env, MYSQL_PWD: dbUrl.password } }
+      [`-h${connexion.hote}`, `-P${connexion.port}`, `-u${connexion.utilisateur}`, connexion.base],
+      { env: { ...process.env, MYSQL_PWD: connexion.motDePasse } }
     )
 
     const sqlStream = createReadStream(cheminSql)
@@ -298,7 +298,7 @@ async function supprimerTablesOrphelines(
   cheminSql: string,
   databaseUrl: string
 ): Promise<string[]> {
-  const nomDeBase = new URL(databaseUrl).pathname.slice(1)
+  const nomDeBase = connexionMysql(databaseUrl).base
 
   const lignes = await prisma.$queryRawUnsafe<{ TABLE_NAME: string }[]>(
     "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'",

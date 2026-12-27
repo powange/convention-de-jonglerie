@@ -104,6 +104,9 @@ services:
       NUXT_HOST: '0.0.0.0'
       NUXT_PORT: '3000'
       NODE_ENV: 'production'
+      # Sauvegardes automatiques gardées (une par nuit, layer backup) ; 0 les éteint. Deux suffisent
+      # ici : ce ne sont que des essais, et l'hôte partage son disque avec la production.
+      SAUVEGARDES_AUTO_CONSERVEES: ${SAUVEGARDES_AUTO_CONSERVEES:-2}
       NUXT_ENV: 'release'
       # Lu à l'exécution par @nuxtjs/seo : toute valeur autre que `production` rend le site non
       # indexable — robots.txt en `Disallow: /`, X-Robots-Tag en `noindex`. Sans elle, release

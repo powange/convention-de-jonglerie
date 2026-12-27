@@ -1,6 +1,8 @@
 import { readdir, stat } from 'fs/promises'
 import path from 'path'
 
+import { estAutomatique } from './backup-automatique'
+
 /** Dossier des sauvegardes, partagé par create / list / restore / upload / search. */
 export const backupsDir = () => path.join(process.cwd(), 'backups')
 
@@ -24,6 +26,8 @@ export interface BackupFile {
   createdAt: string
   size: number
   type: 'archive' | 'sql'
+  /** Faite par la tâche de nuit, donc effacée d'elle-même quand elle devient ancienne. */
+  automatique: boolean
 }
 
 /**
@@ -48,6 +52,7 @@ export async function listBackupFiles(): Promise<BackupFile[]> {
       createdAt: fileStat.birthtime.toISOString(),
       size: fileStat.size,
       type: file.endsWith('.tar.gz') ? 'archive' : 'sql',
+      automatique: estAutomatique(file),
     })
   }
 

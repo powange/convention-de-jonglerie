@@ -41,7 +41,7 @@ import { describe, expect, it } from 'vitest'
  */
 const SOURCE = join(
   import.meta.dirname,
-  '../../../../../layers/backup/server/api/admin/backup/create.post.ts'
+  '../../../../../layers/backup/server/utils/backup-creation.ts'
 )
 
 function code(): string {
@@ -97,8 +97,10 @@ describe('création de sauvegarde', () => {
      * Un fichier tronqué à côté des vraies sauvegardes est pire qu'une absence : un administrateur
      * le prendrait pour une sauvegarde valide, et ne s'en apercevrait qu'en restaurant.
      */
+    // Tout se fait dans un dossier de travail, effacé dans tous les cas ; l'archive n'en sort que
+    // terminée. Le comportement est éprouvé par `backup-creation.test.ts`.
     const src = code()
-    expect(src).toMatch(/catch[\s\S]{0,200}unlink\(sqlPath\)/)
+    expect(src).toMatch(/finally[\s\S]{0,80}rm\(travail/)
   })
 
   it('⚠️ DEUX CLICS NE LANCENT PAS DEUX DUMPS', () => {
