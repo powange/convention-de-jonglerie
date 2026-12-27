@@ -1,16 +1,18 @@
 import { z } from 'zod'
 
+import { apresLaReponse } from '#core/server/utils/apres-la-reponse'
 import { schemaAdresseEmail } from '#core/shared/utils/adresse-email'
 import { isHttpError } from '#server/types/api'
 import { requireAuth } from '#server/utils/auth-utils'
 import { updateUserInfo } from '#server/utils/editions/ticketing/user-info-update'
-import { NotificationHelpers, safeNotify } from '#server/utils/notification-service'
-import { organisateursHabilitesSurLesArtistes } from '#server/utils/organisateurs-des-artistes'
 import { canAccessEditionDataOrAccessControl } from '#server/utils/permissions/edition-permissions'
 import { billetAnnule } from '#server/utils/ticketing/billets-qui-comptent'
 import { journaliserMouvementDEntree } from '#server/utils/ticketing/journal-des-entrees'
 import { departagerLesEntrees } from '#server/utils/ticketing/mouvement-de-validation'
-import { utilisateursResponsablesDeLEquipe } from '#volunteers/server/utils/editions/volunteers/responsables-equipe'
+import {
+  annoncerArriveesDArtistes,
+  annoncerArriveesDeBenevoles,
+} from '#ticketing/server/utils/ticketing/annoncer-les-arrivees'
 
 const bodySchema = z.object({
   participantIds: z.array(z.number()).min(1),
@@ -109,79 +111,8 @@ export default wrapApiHandler(
           await updateUserInfo(editionId, userIds, body.userInfo)
         }
 
-        // Envoyer des notifications uniquement si de nouvelles validations ont été effectuées
+        // Notifier via SSE uniquement si de nouvelles validations ont été effectuées
         if (result.count > 0) {
-          // Envoyer des notifications aux responsables d'équipes
-          // Pour chaque bénévole validé
-          for (const applicationId of body.participantIds) {
-            try {
-              // Récupérer les informations du bénévole et ses équipes
-              const application = await prisma.editionVolunteerApplication.findUnique({
-                where: { id: applicationId },
-                include: {
-                  user: {
-                    select: {
-                      id: true,
-                      pseudo: true,
-                      prenom: true,
-                      nom: true,
-                    },
-                  },
-                  teamAssignments: {
-                    include: {
-                      team: {
-                        select: {
-                          id: true,
-                          name: true,
-                          // Récupérer les leaders de l'équipe via ApplicationTeamAssignment
-                        },
-                      },
-                    },
-                  },
-                },
-              })
-
-              if (!application) continue
-
-              // Pour chaque équipe du bénévole
-              for (const teamAssignment of application.teamAssignments) {
-                // Les responsables de cette équipe : bénévoles acceptés comme organisateurs
-                // rattachés, les deux titres se valent pour être prévenu.
-                const leaderUserIds = await utilisateursResponsablesDeLEquipe(
-                  editionId,
-                  teamAssignment.teamId
-                )
-
-                // Envoyer une notification à chaque leader
-                for (const leaderUserId of leaderUserIds) {
-                  const volunteerName =
-                    `${application.user.prenom || ''} ${application.user.nom || ''}`.trim() ||
-                    application.user.pseudo
-
-                  await safeNotify(
-                    () =>
-                      NotificationHelpers.volunteerArrival(
-                        leaderUserId,
-                        volunteerName,
-                        application.user.pseudo,
-                        teamAssignment.team.name,
-                        editionId,
-                        application.id
-                      ),
-                    'notification arrivée bénévole'
-                  )
-                }
-              }
-            } catch (notifError) {
-              // Ne pas bloquer la validation si l'envoi de notification échoue
-              console.error(
-                `Erreur lors de l'envoi de notification pour le bénévole ${applicationId}:`,
-                notifError
-              )
-            }
-          }
-
-          // Notifier via SSE
           try {
             const { broadcastToEditionSSE } = await import('#server/utils/sse-manager')
             for (const participantId of body.participantIds) {
@@ -223,6 +154,15 @@ export default wrapApiHandler(
           mouvement: 'VALIDATED',
           actorId: user.id,
         })
+
+        // Le guichet n'attend pas ces envois : la file avance dès l'entrée enregistrée.
+        if (constat.validees.length > 0) {
+          apresLaReponse(
+            event,
+            () => annoncerArriveesDeBenevoles(editionId, constat.validees),
+            'arrivées au guichet'
+          )
+        }
 
         return createSuccessResponse({
           validated: result.count,
@@ -271,97 +211,8 @@ export default wrapApiHandler(
           await updateUserInfo(editionId, userIds, body.userInfo)
         }
 
-        // Envoyer des notifications uniquement si de nouvelles validations ont été effectuées
+        // Notifier via SSE uniquement si de nouvelles validations ont été effectuées
         if (result.count > 0) {
-          /*
-           * Les organisateurs habilités à gérer les artistes, pour les prévenir de l'arrivée.
-           *
-           * ⚠️ LUE UNE SEULE FOIS, HORS DE LA BOUCLE. Elle ne dépend que de `editionId`, qui est
-           * le paramètre de route : à l'intérieur, elle relisait la MÊME ligne à chaque artiste
-           * scanné, avec ses trois jointures imbriquées. Scanner cinq artistes ensemble faisait
-           * cinq fois la même requête, sur le chemin le plus sensible à la latence du dépôt —
-           * le guichet, à l'entrée d'une convention.
-           *
-           * ⚠️ Ce n'est PAS `EditionOrganizer` : ce modèle décrit un organisateur PRÉSENT sur
-           * l'édition — son QR code, sa validation d'entrée — et ne porte ni `userId` ni droits.
-           * La requête précédente nommait les deux, et Prisma refusait donc la requête entière :
-           * scanner le billet d'un artiste rendait 500.
-           *
-           * Le droit vit à deux endroits, comme partout ailleurs dans le dépôt : sur
-           * l'organisateur de la CONVENTION, et sur la permission propre à l'ÉDITION. Voir
-           * `canManageArtistsById`, dont c'est la même lecture.
-           */
-          // Qui répond des artistes : le contrat d'hôte, commun à l'appel à spectacles (app1 : créateur,
-          // auteur de la convention, organisateurs habilités ; Flowvent : propriétaire et droit
-          // « gérer les artistes »).
-          const responsablesDesArtistes = await organisateursHabilitesSurLesArtistes(editionId)
-
-          // Envoyer des notifications aux responsables artistes
-          // Pour chaque artiste validé
-          for (const artistId of body.participantIds) {
-            try {
-              // Récupérer les informations de l'artiste et ses spectacles
-              const artist = await prisma.editionArtist.findUnique({
-                where: { id: artistId },
-                include: {
-                  user: {
-                    select: {
-                      id: true,
-                      pseudo: true,
-                      prenom: true,
-                      nom: true,
-                    },
-                  },
-                  // distinct : un artiste jouant dans plusieurs numéros d'un cabaret a autant de
-                  // liens ShowArtist pour le même spectacle, qui apparaîtrait sinon en double
-                  shows: {
-                    distinct: ['showId'],
-                    include: {
-                      show: {
-                        select: {
-                          id: true,
-                          title: true,
-                        },
-                      },
-                    },
-                  },
-                },
-              })
-
-              if (!artist) continue
-
-              // Le créateur de l'édition et l'auteur de la convention en répondent aussi, sans
-              // qu'aucune case ne soit cochée. Un `Set` évite de notifier deux fois qui cumule.
-              const artistManagers = responsablesDesArtistes.map((userId) => ({ userId }))
-
-              // Construire le nom de l'artiste
-              const artistName =
-                `${artist.user.prenom || ''} ${artist.user.nom || ''}`.trim() || artist.user.pseudo
-
-              // Construire la liste des spectacles
-              const shows = artist.shows.map((showArtist) => showArtist.show.title)
-
-              // Envoyer une notification à chaque responsable artiste
-              const { NotificationHelpers } = await import('#server/utils/notification-service')
-              for (const manager of artistManagers) {
-                await NotificationHelpers.artistArrival(
-                  manager.userId,
-                  artistName,
-                  editionId,
-                  artist.id,
-                  shows.length > 0 ? shows : undefined
-                )
-              }
-            } catch (notifError) {
-              // Ne pas bloquer la validation si l'envoi de notification échoue
-              console.error(
-                `Erreur lors de l'envoi de notification pour l'artiste ${artistId}:`,
-                notifError
-              )
-            }
-          }
-
-          // Notifier via SSE
           try {
             const { broadcastToEditionSSE } = await import('#server/utils/sse-manager')
             for (const participantId of body.participantIds) {
@@ -403,6 +254,15 @@ export default wrapApiHandler(
           mouvement: 'VALIDATED',
           actorId: user.id,
         })
+
+        // Le guichet n'attend pas ces envois : la file avance dès l'entrée enregistrée.
+        if (constat.validees.length > 0) {
+          apresLaReponse(
+            event,
+            () => annoncerArriveesDArtistes(editionId, constat.validees),
+            'arrivées au guichet'
+          )
+        }
 
         return createSuccessResponse({
           validated: result.count,

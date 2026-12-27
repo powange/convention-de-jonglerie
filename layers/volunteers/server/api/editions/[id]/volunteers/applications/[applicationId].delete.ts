@@ -88,6 +88,12 @@ export default wrapApiHandler(
         tx,
       })
 
+      // Ses créneaux aussi. Ils sont rattachés à la PERSONNE, pas à la candidature : la cascade ne
+      // les emporte pas, et un créneau de contrôle d'accès ouvre la validation des entrées.
+      await tx.volunteerAssignment.deleteMany({
+        where: { userId: application.userId, timeSlot: { eventId: editionId } },
+      })
+
       await tx.editionVolunteerApplication.delete({ where: { id: applicationId } })
     })
 
