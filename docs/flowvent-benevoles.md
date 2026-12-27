@@ -70,6 +70,10 @@ chaque app implémente exactement la même.
 | `~/stores/auth`                                                                                | `useAuthStore`                                                                                                                                     |
 | `~/stores/editions`, `~/utils/editionName`, `~/types`, `~/types/volunteer`                     | **interface** : à découpler au lot 6                                                                                                               |
 
+S'y ajoute une route, `GET /api/users/search?emailExact=…`, que les écrans d'ajout du layer (et ceux
+des artistes, de la billetterie et du stock) appellent pour retrouver une personne qui a déjà un
+compte. Dans Flowvent, elle est réservée à qui gère un événement.
+
 ### Organisateurs et notifications : par le schéma, pas par un port
 
 Le layer interroge `prisma.editionOrganizer` et `prisma.notification`, et inclut

@@ -45,8 +45,11 @@ registerEndpoint(`/api/editions/${EDITION}/ticketing/search`, {
 })
 
 // L'adresse saisie correspond à un compte : le composant préremplit puis cherche les billets.
+const compteServi = vi.hoisted(() => ({
+  identite: { prenom: 'Camille', nom: 'Martin' } as { prenom: string | null; nom: string | null },
+}))
 registerEndpoint('/api/users/search', () => ({
-  data: { users: [{ prenom: 'Camille', nom: 'Martin', email: ADRESSE }] },
+  data: { users: [{ ...compteServi.identite, email: ADRESSE }] },
 }))
 
 // Les appels que le composant fait à son ouverture, et qui ne concernent pas ce test.
@@ -77,6 +80,7 @@ describe('AddParticipantModal — billets déjà existants', () => {
 
   beforeEach(() => {
     billetsServis.liste = []
+    compteServi.identite = { prenom: 'Camille', nom: 'Martin' }
   })
 
   afterEach(() => {
@@ -110,6 +114,15 @@ describe('AddParticipantModal — billets déjà existants', () => {
 
     expect((composant.vm as any).billetsExistants).toHaveLength(1)
     expect(texteAffiche()).toContain('Entrée week-end')
+  })
+
+  it('laisse saisir le nom d’un compte qui n’en a pas', async () => {
+    compteServi.identite = { prenom: null, nom: null }
+
+    const vm = (await saisirLAdresse()).vm as any
+
+    expect([vm.form.payerFirstName, vm.form.payerLastName]).toEqual(['', ''])
+    expect(vm.canGoNext).toBe(false)
   })
 
   it('n’affiche RIEN quand aucun billet n’existe', async () => {

@@ -1631,7 +1631,7 @@ const searchUserByEmail = async () => {
 
   try {
     const response = await $fetch<{
-      data: { users: Array<{ prenom: string; nom: string; email: string }> }
+      data: { users: Array<{ prenom: string | null; nom: string | null; email: string }> }
     }>('/api/users/search', {
       query: {
         emailExact: email,
@@ -1643,8 +1643,9 @@ const searchUserByEmail = async () => {
 
     if (matchingUser) {
       // Utilisateur trouvé : préremplir les champs
-      form.value.payerFirstName = matchingUser.prenom
-      form.value.payerLastName = matchingUser.nom
+      // Un compte peut n'avoir ni prénom ni nom : le guichet les saisit alors.
+      form.value.payerFirstName = matchingUser.prenom ?? ''
+      form.value.payerLastName = matchingUser.nom ?? ''
       userFound.value = true
     }
 
