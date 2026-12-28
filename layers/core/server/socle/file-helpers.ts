@@ -1,5 +1,7 @@
 import { readFile } from 'fs/promises'
 
+import { telechargerDepuisInternet } from './telechargement-externe'
+
 /**
  * Timeout pour le téléchargement d'images depuis URL (en ms)
  */
@@ -84,51 +86,21 @@ export async function downloadAndStoreImage(
       console.log('URL:', imageUrl)
     }
 
-    // Télécharger l'image avec timeout
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), IMAGE_DOWNLOAD_TIMEOUT)
-
-    let response: Response
-    try {
-      response = await fetch(imageUrl, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          Accept: 'image/*',
-        },
-      })
-    } finally {
-      clearTimeout(timeoutId)
-    }
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-    }
-
-    // Vérifier le type MIME
-    const contentType = response.headers.get('content-type')?.split(';')[0] || ''
-    if (!ALLOWED_IMAGE_TYPES.includes(contentType)) {
-      throw new Error(`Type de fichier non autorisé: ${contentType}`)
-    }
-
-    // Vérifier la taille
-    const contentLength = response.headers.get('content-length')
-    if (contentLength && parseInt(contentLength) > MAX_IMAGE_SIZE) {
-      throw new Error(
-        `Image trop volumineuse: ${Math.round(parseInt(contentLength) / 1024 / 1024)}MB (max: 10MB)`
-      )
-    }
-
-    // Lire le contenu
-    const arrayBuffer = await response.arrayBuffer()
-    const buffer = Buffer.from(arrayBuffer)
-
-    if (buffer.length > MAX_IMAGE_SIZE) {
-      throw new Error(
-        `Image trop volumineuse: ${Math.round(buffer.length / 1024 / 1024)}MB (max: 10MB)`
-      )
-    }
+    // Bornes de destination, de durée et de taille : voir `telechargement-externe.ts`
+    const { contenu: buffer, type: contentType } = await telechargerDepuisInternet(imageUrl, {
+      delaiMs: IMAGE_DOWNLOAD_TIMEOUT,
+      tailleMax: MAX_IMAGE_SIZE,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Accept: 'image/*',
+      },
+      verifierType: (type) => {
+        if (!ALLOWED_IMAGE_TYPES.includes(type)) {
+          throw new Error(`Type de fichier non autorisé: ${type}`)
+        }
+      },
+    })
 
     if (verbose) {
       console.log(`Image téléchargée: ${buffer.length} bytes, type: ${contentType}`)
