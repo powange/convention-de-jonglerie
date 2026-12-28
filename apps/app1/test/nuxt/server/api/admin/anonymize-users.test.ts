@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import handler from '../../../../../server/api/admin/anonymize-users.post'
 
+// Le mock commun de Prisma ne porte pas l'espace de noms `Prisma`, lu ici pour `DbNull`.
+vi.mock('../../../../../server/utils/prisma', async () => {
+  const { prismaMock } = await import('../../../../__mocks__/prisma')
+  return { default: prismaMock, Prisma: { DbNull: 'DbNull', join: (ids: unknown[]) => ids } }
+})
+
 const prismaMock = (globalThis as any).prisma
 
 /**
@@ -18,6 +24,7 @@ const prismaMock = (globalThis as any).prisma
 /** Champs personnels que l'anonymisation doit remettre à néant ou remplacer. */
 const CHAMPS_A_EFFACER = [
   'phone',
+  'pendingEmail',
   'profilePicture',
   'allergies',
   'allergySeverity',
@@ -47,6 +54,20 @@ describe('POST /api/admin/anonymize-users', () => {
     // échoue sur `.length` avant d'arriver à ce qu'on veut vérifier.
     prismaMock.showApplication.findMany.mockResolvedValue([])
     prismaMock.showApplication.update?.mockResolvedValue({})
+    prismaMock.ticketingTierCustomField.findMany.mockResolvedValue([
+      { editionId: 7, values: ['Végétarien'] },
+    ])
+    prismaMock.ticketingOrderItem.findMany.mockResolvedValue([
+      {
+        id: 5,
+        order: { editionId: 7 },
+        customFields: [
+          { name: 'Régime', answer: 'Végétarien' },
+          { name: 'Téléphone', answer: '0600000000' },
+        ],
+      },
+    ])
+    prismaMock.$executeRaw.mockResolvedValue(3)
     for (const delegate of Object.values(prismaMock as Record<string, any>)) {
       if (delegate && typeof delegate === 'object' && 'updateMany' in delegate) {
         delegate.updateMany.mockResolvedValue({ count: 0 })
@@ -82,6 +103,41 @@ describe('POST /api/admin/anonymize-users', () => {
     expect(data.pseudo).toMatch(/^Utilisateur_/)
     expect(data.nom).toMatch(/^Nom_/)
     expect(data.prenom).toMatch(/^Prenom_/)
+  })
+
+  it('couvre les acheteurs, les participants et les coordonnées hors compte', async () => {
+    const reponse = await handler({ context: { user: { id: 1 } } } as any)
+
+    const sql = prismaMock.$executeRaw.mock.calls.map(([morceaux]: any) => morceaux.join('?'))
+    for (const [table, colonne] of [
+      ['TicketingOrder', 'payerEmail'],
+      ['TicketingOrderItem', 'email'],
+      ['TreasuryPayee', 'iban'],
+    ]) {
+      const requete = sql.find((r: string) => new RegExp(`UPDATE ${table}\\s`).test(r))
+      expect(requete, `${table} devrait être anonymisée`).toContain(`${colonne} =`)
+    }
+    expect(prismaMock.ticketingOrderItem.update).toHaveBeenCalledWith({
+      where: { id: 5 },
+      data: {
+        customFields: [
+          { name: 'Régime', answer: 'Végétarien' },
+          { name: 'Téléphone', answer: 'Réponse anonymisée' },
+        ],
+      },
+    })
+    for (const [modele, champ] of [
+      ['coffeeDonation', 'email'],
+      ['feedback', 'email'],
+      ['carpoolOffer', 'phoneNumber'],
+      ['carpoolRequest', 'phoneNumber'],
+    ] as const) {
+      expect(prismaMock[modele].updateMany.mock.calls.at(-1)[0].data).toHaveProperty(champ, null)
+    }
+    expect(reponse.data).toMatchObject({
+      ticketingOrdersAnonymized: 3,
+      ticketingItemsAnonymized: 3,
+    })
   })
 
   it('épargne les super-administrateurs', async () => {

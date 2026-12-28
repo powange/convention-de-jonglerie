@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { generateSecureToken } from '#core/server/utils/token-generator'
 import { requireGlobalAdminWithDbCheck } from '#server/utils/admin-auth'
 import { wrapApiHandler } from '#server/utils/api-helpers'
-import { userBasicSelect } from '#server/utils/prisma-select-helpers'
+import { apiTokenAdminSelect, empreinteDuJeton, finDuJeton } from '#server/utils/jetons-api'
 import {
   PUBLIC_API_ENDPOINT_KEYS,
   isPublicApiEndpointKey,
@@ -30,29 +30,23 @@ export default wrapApiHandler(
     const body = await readBody(event)
     const { name, scopes } = bodySchema.parse(body)
 
+    const valeur = generateSecureToken(16)
     const token = await prisma.apiToken.create({
       data: {
         name,
-        token: generateSecureToken(16),
+        token: empreinteDuJeton(valeur),
+        tokenEnd: finDuJeton(valeur),
         // Dédoublonne et conserve l'ordre du registre ; par défaut tous les endpoints.
         scopes: PUBLIC_API_ENDPOINT_KEYS.filter((key) =>
           (scopes ?? PUBLIC_API_ENDPOINT_KEYS).includes(key)
         ),
         createdById: adminUser.id,
       },
-      select: {
-        id: true,
-        name: true,
-        token: true,
-        isActive: true,
-        scopes: true,
-        lastUsedAt: true,
-        createdAt: true,
-        createdBy: { select: userBasicSelect },
-      },
+      select: apiTokenAdminSelect,
     })
 
-    return { token }
+    // Seule occasion de lire la valeur : la base n'en garde que l'empreinte.
+    return { token, valeur }
   },
   { operationName: 'AdminCreateApiToken' }
 )

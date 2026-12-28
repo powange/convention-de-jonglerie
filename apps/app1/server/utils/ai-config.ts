@@ -1,4 +1,5 @@
 import { budgetDeContenu } from './budget-de-contenu'
+import { lireCleAnthropic } from './cle-anthropic'
 import { contexteDuModele, type ModeleLocal } from './contexte-du-modele-local'
 
 import type { ServeurModele } from './fetch-helpers'
@@ -99,6 +100,8 @@ export async function getEffectiveAIConfigAsync() {
       update: {},
       create: { id: 'default' },
     })
+    // Déchiffrée avant la mise en cache : dériver la clé de chiffrement est lent par conception.
+    dbConfig = { ...dbConfig, anthropicApiKey: lireCleAnthropic(dbConfig.anthropicApiKey) }
     cachedDbConfig = dbConfig
     dbConfigCacheTimestamp = now
   }

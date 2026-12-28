@@ -110,6 +110,8 @@ function sanitizeHeaders(
     const lowerKey = key.toLowerCase()
     if (sensitiveHeaders.includes(lowerKey)) {
       sanitized[key] = '***REDACTED***'
+    } else if (lowerKey === 'referer' && typeof value === 'string') {
+      sanitized[key] = masquerSecretsDeLAdresse(value)
     } else {
       sanitized[key] = value
     }
@@ -469,9 +471,19 @@ function extraireDetailsValidation(error: any): string | null {
   return parties.length > 0 ? parties.join(' ; ') : null
 }
 
+/** Paramètres d'adresse qui donnent un accès : jeton d'API, lien de réinitialisation… */
+const PARAMETRES_SECRETS = ['token', 'access_token', 'apikey', 'api_key', 'password', 'secret']
+
+/** L'adresse telle qu'elle peut être conservée. Reste intacte si elle ne porte aucun secret. */
+export function masquerSecretsDeLAdresse(adresse: string): string {
+  return adresse.replace(/([?&])([^=&#]+)=([^&#]*)/g, (tout, separateur, nom) =>
+    PARAMETRES_SECRETS.includes(nom.toLowerCase()) ? `${separateur}${nom}=***` : tout
+  )
+}
+
 export async function logApiError({ error, statusCode, event }: ErrorInfo): Promise<void> {
   try {
-    const url = event.node.req.url || ''
+    const url = masquerSecretsDeLAdresse(event.node.req.url || '')
     const method = event.node.req.method || 'UNKNOWN'
     const userAgent = getHeader(event, 'user-agent') || undefined
     const ip = getClientIP(event)
@@ -484,7 +496,8 @@ export async function logApiError({ error, statusCode, event }: ErrorInfo): Prom
     const userId = event.context?.user?.id || null
 
     // Récupérer le referer (page d'origine)
-    const referer = getHeader(event, 'referer') || getHeader(event, 'referrer') || undefined
+    const refererBrut = getHeader(event, 'referer') || getHeader(event, 'referrer')
+    const referer = refererBrut ? masquerSecretsDeLAdresse(refererBrut) : undefined
 
     // Récupérer l'origin (domaine d'origine)
     const origin = getHeader(event, 'origin') || undefined
@@ -586,7 +599,7 @@ export async function logApiError({ error, statusCode, event }: ErrorInfo): Prom
       message: error.message,
       statusCode,
       method: event.node.req.method,
-      url: event.node.req.url,
+      url: masquerSecretsDeLAdresse(event.node.req.url || ''),
       userId: event.context?.user?.id,
       timestamp: new Date().toISOString(),
     })

@@ -721,6 +721,8 @@
             <li>{{ $t('admin.anonymize.scope_users') }}</li>
             <li>{{ $t('admin.anonymize.scope_volunteers') }}</li>
             <li>{{ $t('admin.anonymize.scope_artists') }}</li>
+            <li>{{ $t('admin.anonymize.scope_ticketing') }}</li>
+            <li>{{ $t('admin.anonymize.scope_contacts') }}</li>
             <li>{{ $t('admin.anonymize.scope_admins_safe') }}</li>
           </ul>
         </div>
@@ -761,6 +763,14 @@
               <span>{{ $t('admin.anonymize.show_apps_count') }}</span>
               <span class="font-semibold">{{ anonymizeResult.showApplicationsAnonymized }}</span>
             </div>
+            <div class="flex justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
+              <span>{{ $t('admin.anonymize.ticketing_orders_count') }}</span>
+              <span class="font-semibold">{{ anonymizeResult.ticketingOrdersAnonymized }}</span>
+            </div>
+            <div class="flex justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
+              <span>{{ $t('admin.anonymize.ticketing_items_count') }}</span>
+              <span class="font-semibold">{{ anonymizeResult.ticketingItemsAnonymized }}</span>
+            </div>
           </div>
         </div>
       </template>
@@ -797,6 +807,8 @@ interface AnonymizeResult {
   usersAnonymized: number
   volunteerApplicationsAnonymized: number
   showApplicationsAnonymized: number
+  ticketingOrdersAnonymized: number
+  ticketingItemsAnonymized: number
 }
 const showAnonymizeModal = ref(false)
 const showAnonymizeResult = ref(false)
@@ -863,25 +875,25 @@ const getActivityIconClass = (type: string) => {
 }
 
 // Anonymisation des données utilisateurs
-const { execute: doAnonymize, loading: anonymizing } = useApiAction<
-  undefined,
-  { data: AnonymizeResult }
->('/api/admin/anonymize-users', {
-  method: 'POST',
-  silentSuccess: true,
-  errorMessages: { default: t('admin.anonymize.error') },
-  onSuccess: async (response: { data: AnonymizeResult }) => {
-    anonymizeResult.value = response.data
-    showAnonymizeModal.value = false
-    showAnonymizeResult.value = true
-    toast.add({
-      color: 'success',
-      title: t('admin.anonymize.success_title'),
-      description: t('admin.anonymize.success_description'),
-    })
-    await refreshData()
-  },
-})
+const { execute: doAnonymize, loading: anonymizing } = useApiAction<undefined, AnonymizeResult>(
+  '/api/admin/anonymize-users',
+  {
+    method: 'POST',
+    silentSuccess: true,
+    errorMessages: { default: t('admin.anonymize.error') },
+    onSuccess: async (resultat) => {
+      anonymizeResult.value = resultat
+      showAnonymizeModal.value = false
+      showAnonymizeResult.value = true
+      toast.add({
+        color: 'success',
+        title: t('admin.anonymize.success_title'),
+        description: t('admin.anonymize.success_description'),
+      })
+      await refreshData()
+    },
+  }
+)
 
 const executeAnonymization = () => doAnonymize()
 

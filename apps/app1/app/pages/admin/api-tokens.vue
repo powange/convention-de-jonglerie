@@ -94,20 +94,10 @@
               </UBadge>
             </div>
 
-            <div class="flex items-center gap-2 mb-2">
-              <code
-                class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-xs break-all font-mono"
-              >
-                {{ token.token }}
+            <div class="mb-2">
+              <code class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-xs font-mono">
+                ••••••••{{ token.tokenEnd }}
               </code>
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                icon="i-heroicons-clipboard-document"
-                :aria-label="$t('admin.api_tokens.copy')"
-                @click="copyToken(token.token)"
-              />
             </div>
 
             <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-gray-500">
@@ -240,6 +230,45 @@
       </template>
     </UModal>
 
+    <!-- Le token créé n'est montré qu'ici : un clic à côté ne doit pas le faire disparaître. -->
+    <UModal v-model:open="showCreatedModal" :dismissible="false" :close="false">
+      <template #header>
+        <h3 class="text-lg font-semibold">{{ $t('admin.api_tokens.created') }}</h3>
+      </template>
+      <template #body>
+        <div class="space-y-4">
+          <UAlert
+            color="warning"
+            variant="soft"
+            icon="i-heroicons-exclamation-triangle"
+            :title="$t('admin.api_tokens.copy_now_title')"
+            :description="$t('admin.api_tokens.copy_now_description')"
+          />
+          <div class="flex items-center gap-2">
+            <code
+              class="flex-1 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-sm break-all font-mono"
+            >
+              {{ valeurCreee }}
+            </code>
+            <UButton
+              color="neutral"
+              variant="soft"
+              icon="i-heroicons-clipboard-document"
+              :aria-label="$t('admin.api_tokens.copy')"
+              @click="copyToken(valeurCreee)"
+            />
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end">
+          <UButton color="primary" @click="fermerJetonCree">
+            {{ $t('admin.api_tokens.copy_done') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
+
     <!-- Modal d'édition des endpoints -->
     <UModal v-model:open="showEditModal">
       <template #header>
@@ -294,7 +323,7 @@ definePageMeta({
 interface ApiTokenItem {
   id: number
   name: string
-  token: string
+  tokenEnd: string | null
   isActive: boolean
   scopes: string[] | null
   lastUsedAt: string | null
@@ -347,13 +376,27 @@ const openCreateModal = () => {
   showCreateModal.value = true
 }
 
-const { execute: doCreate, loading: creating } = useApiAction('/api/admin/api-tokens', {
+// Valeur du token qui vient d'être créé : le serveur ne la rend qu'une fois.
+const showCreatedModal = ref(false)
+const valeurCreee = ref('')
+
+const fermerJetonCree = () => {
+  showCreatedModal.value = false
+  valeurCreee.value = ''
+}
+
+const { execute: doCreate, loading: creating } = useApiAction<
+  unknown,
+  { token: ApiTokenItem; valeur: string }
+>('/api/admin/api-tokens', {
   method: 'POST',
   body: () => ({ name: createForm.name.trim(), scopes: createForm.scopes }),
-  successMessage: { title: t('admin.api_tokens.created') },
+  silentSuccess: true,
   errorMessages: { default: t('admin.api_tokens.create_error') },
-  onSuccess: async () => {
+  onSuccess: async ({ valeur }) => {
     showCreateModal.value = false
+    valeurCreee.value = valeur
+    showCreatedModal.value = true
     await refresh()
   },
 })

@@ -7,6 +7,7 @@ import {
   serializeAiConfig,
 } from '#server/utils/ai-config'
 import { createSuccessResponse, wrapApiHandler } from '#server/utils/api-helpers'
+import { encrypt } from '#server/utils/encryption'
 
 const bodySchema = z.object({
   provider: z.enum(['lmstudio', 'anthropic', 'ollama']),
@@ -64,7 +65,7 @@ export default wrapApiHandler(
     } else if (!data.anthropicApiKey) {
       updateData.anthropicApiKey = null
     } else {
-      updateData.anthropicApiKey = data.anthropicApiKey
+      updateData.anthropicApiKey = encrypt(data.anthropicApiKey)
     }
 
     const config = await prisma.aiConfig.upsert({

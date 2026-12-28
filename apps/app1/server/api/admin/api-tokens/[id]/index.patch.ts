@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 import { requireGlobalAdminWithDbCheck } from '#server/utils/admin-auth'
 import { wrapApiHandler } from '#server/utils/api-helpers'
+import { apiTokenAdminSelect } from '#server/utils/jetons-api'
 import { fetchResourceOrFail } from '#server/utils/prisma-helpers'
-import { userBasicSelect } from '#server/utils/prisma-select-helpers'
 import {
   PUBLIC_API_ENDPOINT_KEYS,
   isPublicApiEndpointKey,
@@ -50,16 +50,7 @@ export default wrapApiHandler(
           ? { scopes: PUBLIC_API_ENDPOINT_KEYS.filter((key) => scopes.includes(key)) }
           : {}),
       },
-      select: {
-        id: true,
-        name: true,
-        token: true,
-        isActive: true,
-        scopes: true,
-        lastUsedAt: true,
-        createdAt: true,
-        createdBy: { select: userBasicSelect },
-      },
+      select: apiTokenAdminSelect,
     })
 
     return { token }
