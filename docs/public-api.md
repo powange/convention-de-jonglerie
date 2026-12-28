@@ -37,6 +37,17 @@ Réponses d'erreur possibles :
 
 À chaque appel réussi, le champ `lastUsedAt` du token est mis à jour.
 
+### Valeur du token
+
+La base ne garde que l'**empreinte** du token (`server/utils/jetons-api.ts`). Sa valeur est affichée
+**une seule fois**, à la création : perdue, elle ne se retrouve pas, il faut créer un nouveau token.
+
+Un token encore en clair (base restaurée depuis une sauvegarde antérieure) reste accepté, et il est
+converti à son premier appel. Une empreinte lue en base ne peut pas servir de token.
+
+Préférer l'en-tête `Authorization` : une adresse complète peut être conservée par les
+intermédiaires. Le journal d'erreurs de l'application masque, lui, le paramètre `token`.
+
 ## Endpoints disponibles
 
 La liste des endpoints publics est centralisée dans **un seul fichier** :
@@ -93,7 +104,8 @@ Réponse :
 model ApiToken {
   id          Int       @id @default(autoincrement())
   name        String    // libellé du partenaire
-  token       String    @unique
+  token       String    @unique // empreinte SHA-256, jamais la valeur
+  tokenEnd    String?   // quatre derniers caractères, pour l'administration
   isActive    Boolean   @default(true)
   scopes      Json?     // tableau des clés d'endpoints autorisés ; null = tous
   lastUsedAt  DateTime?

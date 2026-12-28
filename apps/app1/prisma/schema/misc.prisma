@@ -231,7 +231,11 @@ model FcmToken {
 model ApiToken {
   id          Int       @id @default(autoincrement())
   name        String // libellé du partenaire (ex: "Site fédération")
-  token       String    @unique // valeur du token, 32 caractères hex
+  /// Empreinte SHA-256 du token (`sha256:…`), jamais sa valeur : elle n'est montrée qu'à la création.
+  /// Voir `server/utils/jetons-api.ts`.
+  token       String    @unique
+  /// Quatre derniers caractères, pour reconnaître un token dans l'administration.
+  tokenEnd    String?   @db.VarChar(4)
   isActive    Boolean   @default(true)
   scopes      Json? // tableau des clés d'endpoints autorisés (cf. PUBLIC_API_ENDPOINTS) ; null = accès à tous les endpoints (rétrocompatibilité)
   lastUsedAt  DateTime? // mis à jour à chaque appel réussi
@@ -266,7 +270,7 @@ model AiConfig {
   lmstudioBackupTextModelId String?
 
   // Anthropic
-  anthropicApiKey String? @db.Text
+  anthropicApiKey String? @db.Text // Encrypted (AES-256-GCM), cf. server/utils/cle-anthropic.ts
 
   // Ollama
   ollamaBaseUrl String @default("http://localhost:11434")

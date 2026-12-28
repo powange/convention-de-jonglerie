@@ -1,6 +1,6 @@
 import { requireGlobalAdminWithDbCheck } from '#server/utils/admin-auth'
 import { wrapApiHandler } from '#server/utils/api-helpers'
-import { userBasicSelect } from '#server/utils/prisma-select-helpers'
+import { apiTokenAdminSelect } from '#server/utils/jetons-api'
 import { PUBLIC_API_ENDPOINTS } from '#server/utils/public-api-endpoints'
 
 /**
@@ -14,16 +14,7 @@ export default wrapApiHandler(
     await requireGlobalAdminWithDbCheck(event)
 
     const tokens = await prisma.apiToken.findMany({
-      select: {
-        id: true,
-        name: true,
-        token: true,
-        isActive: true,
-        scopes: true,
-        lastUsedAt: true,
-        createdAt: true,
-        createdBy: { select: userBasicSelect },
-      },
+      select: apiTokenAdminSelect,
       orderBy: { createdAt: 'desc' },
     })
 

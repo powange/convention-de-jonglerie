@@ -1,6 +1,8 @@
 import type { PublicApiEndpointKey } from '#server/utils/public-api-endpoints'
 import type { EventHandlerRequest, H3Event } from 'h3'
 
+import { empreinteDuJeton, estUneEmpreinte, finDuJeton } from '#server/utils/jetons-api'
+
 /**
  * Authentification par token d'API pour les endpoints publics.
  *
@@ -28,10 +30,17 @@ export async function requireApiToken(
     throw createError({ status: 401, message: 'Token requis' })
   }
 
-  const apiToken = await prisma.apiToken.findUnique({
-    where: { token },
-    select: { id: true, name: true, isActive: true, scopes: true },
-  })
+  const select = { id: true, name: true, isActive: true, scopes: true } as const
+  const empreinte = empreinteDuJeton(token)
+  let apiToken = await prisma.apiToken.findUnique({ where: { token: empreinte }, select })
+  let resteEnClair = false
+
+  // Un token encore en clair (base restaurée depuis une ancienne sauvegarde) reste accepté, puis
+  // converti. Une empreinte, elle, ne vaut jamais token : la lire en base ne donne aucun accès.
+  if (!apiToken && !estUneEmpreinte(token)) {
+    apiToken = await prisma.apiToken.findUnique({ where: { token }, select })
+    resteEnClair = apiToken !== null
+  }
 
   if (!apiToken || !apiToken.isActive) {
     throw createError({ status: 401, message: 'Token invalide' })
@@ -44,7 +53,10 @@ export async function requireApiToken(
   // Tracer l'utilisation du token (sans bloquer la réponse en cas d'échec)
   await prisma.apiToken.update({
     where: { id: apiToken.id },
-    data: { lastUsedAt: new Date() },
+    data: {
+      lastUsedAt: new Date(),
+      ...(resteEnClair ? { token: empreinte, tokenEnd: finDuJeton(token) } : {}),
+    },
   })
 
   return { id: apiToken.id, name: apiToken.name }
