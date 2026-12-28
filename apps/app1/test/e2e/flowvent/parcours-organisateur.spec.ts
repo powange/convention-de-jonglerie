@@ -185,6 +185,15 @@ test('de l’inscription à la page publique', async ({ browser }) => {
     expect(await statutDe(camille, 'PUT', api, fiche)).toBe(403)
     // Témoin : la même écriture passe pour la propriétaire. Le refus vient donc des droits.
     expect(await statutDe(olive, 'PUT', api, fiche)).toBe(200)
+    // Le même envoi, avec la session de la propriétaire, mais demandé par un autre site.
+    for (const site of ['cross-site', 'same-site']) {
+      const refus = await olive.request.put(api, {
+        data: fiche,
+        headers: { 'sec-fetch-site': site },
+      })
+      expect(refus.status()).toBe(403)
+      expect(await refus.text()).toContain('autre site')
+    }
     expect(await statutDe(camille, 'DELETE', api, { confirmation: NOM })).toBe(403)
   })
 
