@@ -1,5 +1,9 @@
 import { firebaseAdmin } from './firebase-admin'
 
+import { createLogger } from '#core/server/utils/logger'
+
+const journal = createLogger('FCM')
+
 /**
  * Service de notifications push via Firebase Cloud Messaging (FCM)
  */
@@ -101,11 +105,11 @@ class UnifiedPushService {
             },
           },
         })
-        console.log(`🧹 [FCM] ${result.invalidTokens.length} tokens invalides supprimés`)
+        journal.debug(`${result.invalidTokens.length} tokens invalides supprimés`)
       }
 
       if (result.success > 0) {
-        console.log(`📲 [FCM] Notification envoyée à l'utilisateur ${userId}`)
+        journal.debug(`Notification envoyée à l'utilisateur ${userId}`)
       } else {
         console.log(`❌ [FCM] Échec d'envoi à l'utilisateur ${userId}`)
       }

@@ -1,5 +1,9 @@
 import type { TicketingCounter } from '#server/types/prisma'
 
+import { createLogger } from '#core/server/utils/logger'
+
+const journal = createLogger('COMPTEUR-SSE')
+
 /**
  * Interface pour les connexions SSE des compteurs
  */
@@ -88,13 +92,13 @@ class CounterStreamManager {
     // Associer le sessionId à cette connexion si fourni
     if (sessionId) {
       this.sessionToConnection.set(sessionId, connectionId)
-      console.log(`[Counter SSE] Session ${sessionId} -> connexion ${connectionId}`)
+      journal.debug(`Session ${sessionId} -> connexion ${connectionId}`)
     }
 
-    console.log(
-      `[Counter SSE] Nouvelle connexion ${connectionId} pour counter ${counterId} (edition ${editionId})`
+    journal.debug(
+      `Nouvelle connexion ${connectionId} pour counter ${counterId} (edition ${editionId})`
     )
-    console.log(`[Counter SSE] Total connexions actives: ${this.connectionObjects.size}`)
+    journal.debug(`Total connexions actives: ${this.connectionObjects.size}`)
 
     return connectionId
   }
@@ -105,7 +109,7 @@ class CounterStreamManager {
   removeConnection(connectionId: string, editionId: number, counterId: number): void {
     // Vérifier si la connexion existe encore
     if (!this.connectionObjects.has(connectionId)) {
-      console.log(`[Counter SSE] Connexion ${connectionId} déjà supprimée`)
+      journal.debug(`Connexion ${connectionId} déjà supprimée`)
       return
     }
 
@@ -136,8 +140,8 @@ class CounterStreamManager {
       }
     }
 
-    console.log(`[Counter SSE] Connexion ${connectionId} supprimée`)
-    console.log(`[Counter SSE] Total connexions actives: ${this.connectionObjects.size}`)
+    journal.debug(`Connexion ${connectionId} supprimée`)
+    journal.debug(`Total connexions actives: ${this.connectionObjects.size}`)
   }
 
   /**
@@ -146,11 +150,11 @@ class CounterStreamManager {
   disconnectSession(sessionId: string, editionId: number, counterId: number): boolean {
     const connectionId = this.sessionToConnection.get(sessionId)
     if (!connectionId) {
-      console.log(`[Counter SSE] Session ${sessionId} introuvable`)
+      journal.debug(`Session ${sessionId} introuvable`)
       return false
     }
 
-    console.log(`[Counter SSE] Déconnexion de la session ${sessionId} (connexion ${connectionId})`)
+    journal.debug(`Déconnexion de la session ${sessionId} (connexion ${connectionId})`)
 
     // Fermer la connexion
     const connection = this.connectionObjects.get(connectionId)
@@ -215,7 +219,7 @@ class CounterStreamManager {
       try {
         if (aEtePousse(connection.push(message))) sentCount++
         else {
-          console.log(`[Counter SSE] Connexion ${connectionId} ne reçoit plus : retrait`)
+          journal.debug(`Connexion ${connectionId} ne reçoit plus : retrait`)
           aRetirer.push(connectionId)
         }
       } catch (error) {
@@ -228,9 +232,7 @@ class CounterStreamManager {
       this.removeConnection(connectionId, editionId, counterId)
     }
 
-    console.log(
-      `[Counter SSE] Mise à jour diffusée à ${sentCount} connexion(s) pour counter ${counterId}`
-    )
+    journal.debug(`Mise à jour diffusée à ${sentCount} connexion(s) pour counter ${counterId}`)
   }
 
   /**

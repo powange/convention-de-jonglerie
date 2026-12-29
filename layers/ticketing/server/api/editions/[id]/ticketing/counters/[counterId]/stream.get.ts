@@ -1,7 +1,10 @@
+import { createLogger } from '#core/server/utils/logger'
 import { wrapApiHandler } from '#server/utils/api-helpers'
 import { requireAuth } from '#server/utils/auth-utils'
 import { counterStreamManager } from '#server/utils/ticketing-counter-sse'
 import { validateEditionId, validateResourceId } from '#server/utils/validation-helpers'
+
+const journal = createLogger('COMPTEUR-SSE')
 
 export default wrapApiHandler(
   async (event) => {
@@ -26,9 +29,7 @@ export default wrapApiHandler(
       })
     }
 
-    console.log(
-      `[Counter SSE] Nouvelle connexion de streaming pour counter ${counterId} (user ${user.id})`
-    )
+    journal.debug(`Nouvelle connexion de streaming pour counter ${counterId} (user ${user.id})`)
 
     // Configuration des headers SSE
     setHeader(event, 'Content-Type', 'text/event-stream')
@@ -47,7 +48,7 @@ export default wrapApiHandler(
               controller.close()
               isControllerClosed = true
             } catch {
-              console.log(`[Counter SSE] Controller déjà fermé pour counter ${counterId}`)
+              journal.debug(`Controller déjà fermé pour counter ${counterId}`)
             }
           }
         }
@@ -68,9 +69,7 @@ export default wrapApiHandler(
             retry?: number
           }): boolean => {
             if (isControllerClosed) {
-              console.log(
-                `[Counter SSE] Tentative d'envoi sur controller fermé pour counter ${counterId}`
-              )
+              journal.debug(`Tentative d'envoi sur controller fermé pour counter ${counterId}`)
               return false
             }
             try {
@@ -151,7 +150,7 @@ export default wrapApiHandler(
 
         // Gestion de la fermeture
         const cleanup = () => {
-          console.log(`[Counter SSE] Nettoyage connexion pour counter ${counterId}`)
+          journal.debug(`Nettoyage connexion pour counter ${counterId}`)
           clearInterval(pingInterval)
           counterStreamManager.removeConnection(connectionId, editionId, counterId)
           safeClose()
@@ -162,7 +161,7 @@ export default wrapApiHandler(
       },
 
       cancel() {
-        console.log(`[Counter SSE] Stream annulé pour counter ${counterId}`)
+        journal.debug(`Stream annulé pour counter ${counterId}`)
       },
     })
 

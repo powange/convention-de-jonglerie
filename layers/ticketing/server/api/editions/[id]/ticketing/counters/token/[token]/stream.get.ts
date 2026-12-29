@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { createLogger } from '#core/server/utils/logger'
 import { wrapApiHandler } from '#server/utils/api-helpers'
 import { requireAuth } from '#server/utils/auth-utils'
 import {
@@ -8,6 +9,8 @@ import {
   getActiveCounterConnections,
 } from '#server/utils/ticketing-counter-sse'
 import { validateEditionId } from '#server/utils/validation-helpers'
+
+const journal = createLogger('COMPTEUR-SSE')
 
 export default wrapApiHandler(
   async (event) => {
@@ -85,11 +88,11 @@ export default wrapApiHandler(
     // Ajouter cette connexion au compteur et stocker l'ID avec le sessionId
     const connectionId = addCounterConnection(editionId, counter.id, connexion, sessionId)
 
-    console.log(`[Counter SSE] onClosed handler enregistré pour ${connectionId}`)
+    journal.debug(`onClosed handler enregistré pour ${connectionId}`)
 
     // Nettoyer lors de la déconnexion - DOIT être enregistré AVANT eventStream.send()
     eventStream.onClosed(async () => {
-      console.log(`[Counter SSE] Connexion ${connectionId} fermée par le client`)
+      journal.debug(`Connexion ${connectionId} fermée par le client`)
       clearInterval(pingInterval)
       counterStreamManager.removeConnection(connectionId, editionId, counter.id)
     })
