@@ -11,7 +11,7 @@ l'organisateur choisit de montrer au public.
   Instagram), et une section « Participer » : devenir bénévole (si la page bénévoles est publique
   ou les candidatures ouvertes), les appels à spectacles publics ou clos, la billetterie en ligne.
 - L'équipe d'organisation y voit en plus « Gérer l'événement », et un **aperçu** marqué « visible
-  de l'équipe seulement » tant que la page n'est pas publique. Un aperçu n'est pas indexé.
+  de l'équipe seulement » tant que la page n'est pas publique.
 - Un événement **annulé** (statut `CANCELLED`) l'annonce en tête de page.
 - API : `GET /api/events/:id/public`, règle d'accès de `resoudreEvenement`
   (`server/utils/evenement-public.ts`) : `pagePublique` ouvre l'événement à tous, comme une page
@@ -23,9 +23,14 @@ Tout est écrit dans `apps/app2/shared/referencement.ts`.
 
 - **Production seulement** : ailleurs (`NUXT_ENV: 'release'`, développement), chaque réponse porte
   `X-Robots-Tag: noindex, nofollow` et `/sitemap.xml` répond 404.
-- **`/sitemap.xml`** ne liste que l'accueil, les tarifs et la politique de confidentialité. Les
-  événements publiés n'y sont pas : l'écran qui publie promet de montrer la page à « toute personne
-  qui a le lien ».
+- **`/sitemap.xml`** ne liste que l'accueil, les tarifs et la politique de confidentialité.
+- **Un événement, même publié, ne se trouve que par son lien** (décision du 29/12/2026) :
+  `/events/**` et `/shows-call/**` portent `X-Robots-Tag: noindex, nofollow`. Son organisateur peut
+  **autoriser les moteurs de recherche** (`Event.indexationAutorisee`, éteint par défaut, proposé une
+  fois la page publique) : la page et ses sous-pages publiques deviennent indexables, sans entrer
+  dans le plan du site. Un moteur ne les découvre donc que si leur lien est publié ailleurs.
+- Les aperçus de partage s'affichent dans tous les cas. Un appel à spectacles « Public » reste listé
+  dans Flowvent même (`/shows-call/open`), au choix de l'organisateur.
 - **Adresse canonique** sur une liste fermée de pages publiques, sans paramètres d'adresse.
 - **Image d'aperçu** : l'affiche de l'événement, sinon `public/partage.png` (1200 × 630 ;
   incrémenter `?v=` si elle change).

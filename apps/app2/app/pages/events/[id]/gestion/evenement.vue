@@ -255,6 +255,24 @@
                   />
                 </div>
 
+                <!-- Seulement une fois la page publique : fermée, aucun moteur ne peut la lire. -->
+                <div v-if="etat.pagePublique" class="flex items-start justify-between gap-4">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-medium">Autoriser les moteurs de recherche</p>
+                    <p class="text-sm text-muted">
+                      Google et les autres pourront afficher la page s'ils trouvent son lien
+                      ailleurs, par exemple sur le site officiel de l'événement. Sinon, elle ne
+                      s'ouvre qu'avec le lien.
+                    </p>
+                  </div>
+                  <USwitch
+                    v-model="etat.indexationAutorisee"
+                    aria-label="Autoriser les moteurs de recherche"
+                    :label="etat.indexationAutorisee ? 'Autorisés' : 'Refusés'"
+                    :disabled="!droits?.modifier"
+                  />
+                </div>
+
                 <UFormField
                   label="E-mail de contact"
                   name="contactEmail"
@@ -481,6 +499,7 @@ interface Evenement {
   facebookUrl: string | null
   instagramUrl: string | null
   pagePublique: boolean
+  indexationAutorisee: boolean
   latitude: number | null
   longitude: number | null
   contactEmail: string | null
@@ -526,6 +545,7 @@ function etatDepuis(e: Evenement | undefined) {
     facebookUrl: e?.facebookUrl ?? '',
     instagramUrl: e?.instagramUrl ?? '',
     pagePublique: !!e?.pagePublique,
+    indexationAutorisee: !!e?.indexationAutorisee,
     // Chaînes, comme les champs : vide = pas de coordonnée.
     latitude: e?.latitude === null || e?.latitude === undefined ? '' : String(e.latitude),
     longitude: e?.longitude === null || e?.longitude === undefined ? '' : String(e.longitude),
@@ -632,6 +652,7 @@ const { execute: enregistrer, loading: enregistrement } = useApiAction<
     facebookUrl: etat.facebookUrl.trim(),
     instagramUrl: etat.instagramUrl.trim(),
     pagePublique: etat.pagePublique,
+    indexationAutorisee: etat.indexationAutorisee,
     contactEmail: etat.contactEmail.trim(),
     latitude: versNombre(etat.latitude),
     longitude: versNombre(etat.longitude),

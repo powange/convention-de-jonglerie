@@ -49,6 +49,7 @@ export default defineEventHandler(async (event) => {
       status: true,
       archivedAt: true,
       pagePublique: true,
+      indexationAutorisee: true,
       volunteersEnabled: true,
       artistsEnabled: true,
       faqEnabled: true,
@@ -114,6 +115,8 @@ export default defineEventHandler(async (event) => {
     /** La page est-elle visible de tous ? Sinon, seul un impliqué la voit (aperçu). */
     estPublique: resolu.estPublic,
     pagePublique: e.pagePublique,
+    /** Peut-elle s'afficher dans les moteurs de recherche ? Même règle que `hors-index.ts`. */
+    indexable: e.pagePublique && e.indexationAutorisee,
     benevoles:
       e.volunteersEnabled && reglages && (reglages.pagePublic || reglages.open)
         ? { candidaturesOuvertes: reglages.open }

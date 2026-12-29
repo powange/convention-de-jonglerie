@@ -191,6 +191,7 @@ interface PagePublique {
   }
   estPublique: boolean
   pagePublique: boolean
+  indexable: boolean
   benevoles: { candidaturesOuvertes: boolean } | null
   appels: { id: number; nom: string; ouvert: boolean; dateLimite: string | null }[]
   faq: boolean
@@ -318,7 +319,8 @@ useSeoMeta({
   ogDescription: resume,
   // Sans affiche, l'image de Flowvent posée par app.vue reste.
   ogImage: () => (e.value.imageUrl ? adresseComplete(siteUrl, e.value.imageUrl) : undefined),
-  // Un aperçu d'équipe ne doit pas être indexé.
-  robots: () => (page.value?.estPublique ? 'index, follow' : 'noindex, nofollow'),
+  // Même publié, un événement ne se trouve que par son lien, sauf choix contraire de l'organisateur
+  // (cf. shared/referencement.ts).
+  robots: () => (page.value?.indexable ? 'index, follow' : 'noindex, nofollow'),
 })
 </script>
