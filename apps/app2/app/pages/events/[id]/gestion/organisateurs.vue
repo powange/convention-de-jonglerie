@@ -78,7 +78,10 @@
                   {{ o.compte.email }}
                 </p>
               </div>
-              <div v-if="liste.peutGerer || repasOuverts" class="flex gap-1">
+              <div
+                v-if="liste.peutGerer || repasOuverts || peutQuitter(o)"
+                class="flex items-center gap-1"
+              >
                 <!-- Repas de l'organisateur (module repas, droit dédié) — la modale vient du layer. -->
                 <UTooltip v-if="repasOuverts" text="Repas">
                   <UButton
@@ -99,7 +102,15 @@
                     @click="renvoyerInvitation(o.id, nom(o.compte))"
                   />
                 </UTooltip>
-                <UTooltip v-if="liste.peutGerer && peutRetirer(o)" text="Retirer de l'équipe">
+                <UButton
+                  v-if="peutQuitter(o)"
+                  icon="i-heroicons-arrow-right-start-on-rectangle"
+                  color="error"
+                  variant="ghost"
+                  label="Quitter l'événement"
+                  @click="quitter(o)"
+                />
+                <UTooltip v-else-if="liste.peutGerer && peutRetirer(o)" text="Retirer de l'équipe">
                   <UButton
                     icon="i-heroicons-user-minus"
                     color="error"
@@ -288,9 +299,13 @@ function noteSurLesDroits(o: Organisateur): string {
     : ''
 }
 
-/** Retirer quelqu'un lui ôte tous ses droits : il faut les avoir. Chacun peut quitter l'équipe. */
+/** Retirer quelqu'un lui ôte tous ses droits : il faut les avoir. */
 const peutRetirer = (o: Organisateur) =>
-  cEstMoi(o) || DROITS.every((d) => !o.droits[d.cle] || !!liste.value?.accordables[d.cle])
+  DROITS.every((d) => !o.droits[d.cle] || !!liste.value?.accordables[d.cle])
+
+/** Chacun peut quitter l'événement, quels que soient ses droits — sauf son propriétaire. */
+const peutQuitter = (o: Organisateur) =>
+  o.compte.id === liste.value?.moi && o.compte.id !== liste.value.proprietaire.id
 
 const nom = (c: Compte) => [c.prenom, c.nom].filter(Boolean).join(' ') || c.pseudo
 
@@ -412,6 +427,25 @@ function retirer(o: Liste['organisateurs'][number]) {
     libelleConfirmer: 'Retirer',
     couleurConfirmer: 'error',
     agir: () => retirerDeLEquipe(o.id),
+  })
+}
+
+// ── Départ ─────────────────────────────────────────────────────────────────────────────────
+const { execute: quitterLEvenement } = useApiActionById((id) => `${base}/${id}`, {
+  method: 'DELETE',
+  successMessage: { title: 'Vous avez quitté cet événement' },
+  errorMessages: { default: "Vous n'avez pas pu quitter cet événement" },
+  // La gestion ne lui est plus ouverte : rester ici n'afficherait qu'une erreur.
+  onSuccess: () => navigateTo('/dashboard'),
+})
+function quitter(o: Organisateur) {
+  confirmation.demanderConfirmation({
+    titre: "Quitter l'événement ?",
+    description:
+      "Vous n'aurez plus accès à sa gestion, et vos équipes, créneaux et repas d'organisateur y seront supprimés. Le propriétaire sera prévenu. Pour revenir, il faudra qu'on vous ajoute à nouveau.",
+    libelleConfirmer: 'Quitter',
+    couleurConfirmer: 'error',
+    agir: () => quitterLEvenement(o.id),
   })
 }
 </script>

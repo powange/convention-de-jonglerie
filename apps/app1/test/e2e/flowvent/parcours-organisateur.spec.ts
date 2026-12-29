@@ -223,5 +223,24 @@ test('de l’inscription à la page publique', async ({ browser }) => {
     await expect(autreAppareil.getByText(NOM).first()).toBeVisible()
   })
 
+  await test.step('elle quitte l’événement d’elle-même, et la propriétaire en est prévenue', async () => {
+    // La propriétaire n'a pas ce bouton : elle ne peut pas laisser l'événement sans personne.
+    await ouvrir(olive, `${adresseEvenement}/gestion/organisateurs`)
+    await expect(olive.getByText('Propriétaire · tous les droits')).toBeVisible()
+    await expect(olive.getByRole('button', { name: "Quitter l'événement" })).toHaveCount(0)
+
+    await ouvrir(camille, `${adresseEvenement}/gestion/organisateurs`)
+    await camille.getByRole('button', { name: "Quitter l'événement" }).click()
+    await camille.getByRole('dialog').getByRole('button', { name: 'Quitter', exact: true }).click()
+    await camille.waitForURL(/\/dashboard/)
+    await expect(camille.getByText('Aucun événement pour le moment')).toBeVisible()
+    expect(await statutDe(camille, 'GET', `/api${adresseEvenement}/organizers`)).toBe(404)
+
+    await ouvrir(olive, `${adresseEvenement}/gestion/organisateurs`)
+    await expect(olive.getByText("Aucun co-organisateur pour l'instant.")).toBeVisible()
+    const notifications = await olive.request.get('/api/notifications')
+    expect(await notifications.text()).toContain('a quitté')
+  })
+
   expect(anomalies, 'erreurs de page ou réponses 5xx pendant le parcours').toEqual([])
 })
