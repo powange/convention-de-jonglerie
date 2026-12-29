@@ -14,6 +14,13 @@ import { canManageTicketingById } from '#server/utils/permissions/edition-permis
  */
 const journal = createLogger('HELLOASSO-TARIFS')
 
+/*
+ * Le délai des trois transactions, choisi plutôt qu'hérité des 5 s de Prisma : elles écrivent une à
+ * une les lignes de chaque tarif, de ses champs et de ses options, et un gros formulaire sur une
+ * base chargée pouvait les dépasser.
+ */
+const DELAI = { timeout: 30_000 }
+
 export default wrapApiHandler(
   async (event) => {
     const user = requireAuth(event)
@@ -276,7 +283,7 @@ export default wrapApiHandler(
               })
             }
           }
-        })
+        }, DELAI)
 
         // Sauvegarder les options en BDD
         await prisma.$transaction(async (tx) => {
@@ -349,7 +356,7 @@ export default wrapApiHandler(
               })
             }
           }
-        })
+        }, DELAI)
 
         // Créer les associations tarif-option
         await prisma.$transaction(async (tx) => {
@@ -414,7 +421,7 @@ export default wrapApiHandler(
               }
             }
           }
-        })
+        }, DELAI)
 
         // Mettre à jour la date de dernière synchronisation
         await prisma.externalTicketing.update({
