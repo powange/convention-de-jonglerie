@@ -30,12 +30,6 @@ export interface ConventionPermissionOptions {
 }
 
 /**
- * @deprecated Importez OrganizerRight depuis #server/constants/permissions
- * Ce type est conservé pour rétrocompatibilité mais ne devrait plus être utilisé
- */
-export type ConventionRight = OrganizerRight
-
-/**
  * Récupère une convention avec les organisateurs filtrés selon les droits requis
  */
 export async function getConventionWithPermissions(

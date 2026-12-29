@@ -62,19 +62,6 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Déconnexion : efface la session serveur puis le state local.
-   */
-  async function logout() {
-    try {
-      await $fetch('/api/auth/logout', { method: 'POST' })
-    } catch {
-      // Ignorer les erreurs réseau lors de la déconnexion.
-    }
-    await fetchSession()
-    user.value = null
-  }
-
-  /**
    * Fusionne des champs dans l'utilisateur courant (ex. mise à jour du profil).
    */
   function updateUser(data: Partial<AuthUser>) {
@@ -86,7 +73,6 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isAdminModeActive,
     login,
-    logout,
     updateUser,
   }
 })
