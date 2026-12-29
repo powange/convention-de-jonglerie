@@ -101,6 +101,8 @@ export default defineNuxtConfig({
     buildAssetsDir,
 
     head: {
+      // Flowvent est en français uniquement (cf. i18n).
+      htmlAttrs: { lang: 'fr' },
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg?v=2' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicons/favicon-32x32.png?v=2' },

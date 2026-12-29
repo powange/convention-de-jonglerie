@@ -130,11 +130,10 @@ const lienPrincipal = computed(() =>
     : { label: 'Créer mon compte', to: '/login', icon: 'i-heroicons-rocket-launch' }
 )
 
-useSeoMeta({
-  title: "Flowvent — Organisation d'événements",
-  description:
-    "Bénévoles, billetterie, artistes, repas, stock et trésorerie\u00a0: tous les outils d'organisation de votre événement, au même endroit.",
-})
+const titre = "Flowvent — Organisation d'événements"
+const resume =
+  "Bénévoles, billetterie, artistes, repas, stock et trésorerie\u00a0: tous les outils d'organisation de votre événement, au même endroit."
+useSeoMeta({ title: titre, description: resume, ogTitle: titre, ogDescription: resume })
 
 const modules = modulesDisponibles()
 
