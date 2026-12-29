@@ -13,19 +13,22 @@ const PROD = { NODE_ENV: 'production' }
 const RELEASE = { NODE_ENV: 'production', NUXT_ENV: 'release' }
 
 let entetes: Record<string, string> = {}
-const repondre = (fichier: string) =>
+const trouver = vi.fn()
+const repondre = (fichier: string, path = '/') =>
   chargerFlowvent(fichier, {
     globales: {
+      prisma: { event: { findUnique: trouver } },
       setResponseHeader: (_e: unknown, nom: string, valeur: string) => (entetes[nom] = valeur),
     },
     modules: { emailService: { getSiteUrl: () => `${SITE}/` } },
-  }).default({})
+  }).default({ path })
 const environnement = (env: { NODE_ENV: string; NUXT_ENV?: string }) => {
   vi.stubEnv('NODE_ENV', env.NODE_ENV)
   vi.stubEnv('NUXT_ENV', env.NUXT_ENV ?? '')
 }
 
 afterEach(() => {
+  trouver.mockReset()
   vi.unstubAllEnvs()
   entetes = {}
 })
@@ -75,24 +78,83 @@ describe('Flowvent — indexation', () => {
     expect(compose('prod')).not.toMatch(/^\s+NUXT_ENV:/m)
   })
 
-  it('hors production : tout est refusé à l’index, et le plan n’existe pas', () => {
+  it('hors production : tout est refusé à l’index, et le plan n’existe pas', async () => {
     environnement(RELEASE)
-    repondre('server/middleware/hors-index.ts')
+    await repondre('server/middleware/hors-index.ts')
     expect(entetes['X-Robots-Tag']).toBe('noindex, nofollow')
     expect(() => repondre('server/routes/sitemap.xml.ts')).toThrow('indisponible')
     // Une page interdite de lecture ne montrerait pas son refus d'indexation.
     expect(repondre('server/routes/robots.txt.ts')).toBe('User-agent: *\nAllow: /\n')
   })
 
-  it('en production : rien n’est refusé, sauf les espaces privés', () => {
+  it('en production : rien n’est refusé, sauf les espaces privés', async () => {
     environnement(PROD)
-    repondre('server/middleware/hors-index.ts')
+    await repondre('server/middleware/hors-index.ts')
     expect(entetes).toEqual({})
     const robots = repondre('server/routes/robots.txt.ts') as string
-    expect(robots).toContain('Disallow: /events/*/gestion\n')
+    // Interdites de lecture, les pages d'événement ne pourraient pas montrer leur refus.
+    expect(robots).not.toContain('/events')
     expect(robots).toContain('Disallow: /dashboard\n')
     expect(robots).not.toMatch(/^Disallow: \/$/m)
     expect(robots).toContain(`\nSitemap: ${SITE}/sitemap.xml\n`)
+  })
+
+  it.each([
+    '/events/AbC-123',
+    '/events/AbC-123?utm_source=x',
+    '/events/AbC-123/program',
+    '/events/AbC-123/shows-call/4',
+    '/shows-call/open',
+  ])('en production, un événement ne se trouve que par son lien : %s', async (chemin) => {
+    environnement(PROD)
+    trouver.mockResolvedValue({ pagePublique: true, indexationAutorisee: false })
+    await repondre('server/middleware/hors-index.ts', chemin)
+    expect(entetes['X-Robots-Tag']).toBe('noindex, nofollow')
+  })
+
+  it.each(['/', '/pricing', '/privacy-policy', '/login', '/eventsmania'])(
+    'en production, %s reste indexable',
+    async (chemin) => {
+      environnement(PROD)
+      await repondre('server/middleware/hors-index.ts', chemin)
+      expect(entetes).toEqual({})
+    }
+  )
+
+  describe('quand l’organisateur autorise les moteurs de recherche', () => {
+    const demander = async (chemin: string, evenement: unknown) => {
+      environnement(PROD)
+      trouver.mockImplementation(async () => {
+        if (evenement instanceof Error) throw evenement
+        return evenement
+      })
+      await repondre('server/middleware/hors-index.ts', chemin)
+      return entetes['X-Robots-Tag']
+    }
+    const AUTORISE = { pagePublique: true, indexationAutorisee: true }
+
+    it.each(['/events/AbC', '/events/AbC/?x=1', '/events/AbC/program', '/events/AbC/shows-call/4'])(
+      '%s s’indexe',
+      async (chemin) => {
+        expect(await demander(chemin, AUTORISE)).toBeUndefined()
+        expect(trouver).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { publicId: 'AbC' } })
+        )
+      }
+    )
+
+    it.each(['/events/12', '/events/AbC/gestion', '/events/AbC/artist-space', '/shows-call/open'])(
+      '%s ne s’indexe toujours pas',
+      async (chemin) => {
+        expect(await demander(chemin, AUTORISE)).toBe('noindex, nofollow')
+      }
+    )
+
+    it('pas tant que la page est fermée, ni pour un événement inconnu, ni si la base ne répond pas', async () => {
+      for (const reponse of [{ ...AUTORISE, pagePublique: false }, null, new Error('panne')]) {
+        expect(await demander('/events/AbC', reponse)).toBe('noindex, nofollow')
+      }
+    })
   })
 
   it('le plan ne contient que les pages de Flowvent, aucun événement', () => {

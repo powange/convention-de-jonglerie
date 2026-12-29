@@ -61,6 +61,7 @@ const schema = z
     facebookUrl: lien,
     instagramUrl: lien,
     pagePublique: z.boolean().optional(),
+    indexationAutorisee: z.boolean().optional(),
     contactEmail: z
       .string()
       .trim()
@@ -168,6 +169,7 @@ export default defineEventHandler(async (event) => {
           facebookUrl: facultatif(d.facebookUrl),
           instagramUrl: facultatif(d.instagramUrl),
           pagePublique: d.pagePublique,
+          indexationAutorisee: d.indexationAutorisee,
           contactEmail: facultatif(d.contactEmail),
           ...coordonnees,
         },

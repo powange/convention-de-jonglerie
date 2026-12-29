@@ -209,6 +209,22 @@ test('de l’inscription à la page publique', async ({ browser }) => {
     await expect(visiteur.getByRole('heading', { name: NOM })).toBeVisible()
     await expect(visiteur.getByText('Salle des fêtes')).toBeVisible()
     await expect(visiteur.getByRole('link', { name: "Gérer l'événement" })).toHaveCount(0)
+    expect(reponse?.headers()['x-robots-tag']).toBe('noindex, nofollow')
+  })
+
+  await test.step('les moteurs de recherche, seulement si elle les autorise', async () => {
+    await ouvrir(olive, `${adresseEvenement}/gestion/evenement`)
+    await olive.getByRole('switch', { name: 'Autoriser les moteurs de recherche' }).click()
+    await Promise.all([
+      olive.waitForResponse((r) => r.request().method() === 'PUT' && r.ok()),
+      olive.getByRole('button', { name: /enregistrer/i }).click(),
+    ])
+    const reponse = await ouvrir(visiteur, adresseEvenement)
+    expect(reponse?.headers()['x-robots-tag']).toBeUndefined()
+    await expect(visiteur.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'index, follow'
+    )
   })
 
   await test.step('connexion avec le mot de passe choisi à l’invitation', async () => {

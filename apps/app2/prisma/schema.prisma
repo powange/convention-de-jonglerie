@@ -144,6 +144,9 @@ model Event {
   /// La page de l'événement (`/events/<publicId>`) est visible de tous, sans connexion. Choisi par
   /// l'organisateur : fermée par défaut, pour qu'aucun événement en préparation ne s'expose seul.
   pagePublique                     Boolean              @default(false)
+  /// La page publique peut s'afficher dans les moteurs de recherche. Sans ce choix, elle ne se
+  /// trouve que par son lien. Sans effet tant que la page est fermée.
+  indexationAutorisee              Boolean              @default(false)
   startDate                        DateTime?
   // Métadonnées génériques lues par le layer bénévoles (comme l'`Event` d'app1).
   endDate                          DateTime?

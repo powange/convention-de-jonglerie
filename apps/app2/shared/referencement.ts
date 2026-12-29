@@ -1,8 +1,9 @@
 /**
  * Ce que Flowvent dit aux moteurs de recherche et aux aperçus de partage.
  *
- * ⚠️ Aucun événement dans le plan du site, même publié : l'écran qui publie une page promet de la
- * montrer à « toute personne qui a le lien ». Les énumérer ici irait plus loin que cette promesse.
+ * ⚠️ Un événement, même publié, ne se trouve que par son lien, sauf si son organisateur autorise
+ * les moteurs de recherche (décision de l'utilisateur, 29/12/2026). Autorisé, il n'est pas pour
+ * autant dans le plan du site : un moteur ne le découvre que si son lien est publié quelque part.
  */
 
 /** L'image d'aperçu par défaut (1200 × 630). `?v=` : à incrémenter si elle change (cache du CDN). */
@@ -12,7 +13,11 @@ export const IMAGE_DE_PARTAGE = '/partage.png?v=1'
 export const PAGES_DU_PLAN = ['/', '/pricing', '/privacy-policy'] as const
 
 /** Les espaces qui demandent une session : un moteur n'y trouverait qu'une page de connexion. */
-const ESPACES_PRIVES = ['/admin', '/dashboard', '/profile', '/events/*/gestion']
+const ESPACES_PRIVES = ['/admin', '/dashboard', '/profile']
+
+/** La page d'un événement et ses sous-pages publiques, désigné par son identifiant public. */
+const PAGE_PUBLIQUE_D_EVENEMENT =
+  /^\/events\/(?!new(?:\/|$)|\d+(?:\/|$))([^/]+)(?:\/(?:program|faq|map|volunteers|shows-call(?:\/\d+)?))?$/
 
 /**
  * Les pages qui ont une adresse canonique. Liste fermée : les autres sont privées, ou portent dans
@@ -21,7 +26,7 @@ const ESPACES_PRIVES = ['/admin', '/dashboard', '/profile', '/events/*/gestion']
 const PAGES_CANONIQUES = [
   /^\/$/,
   /^\/(pricing|privacy-policy|login|register|shows-call\/open)$/,
-  /^\/events\/(?!new(\/|$)|\d+(\/|$))[^/]+(\/(program|faq|map|volunteers|shows-call(\/\d+)?))?$/,
+  PAGE_PUBLIQUE_D_EVENEMENT,
 ]
 
 const sansBarreFinale = (adresse: string) => adresse.replace(/\/+$/, '')
@@ -44,9 +49,21 @@ export function estIndexable(env: { NODE_ENV?: string; NUXT_ENV?: string }): boo
 }
 
 /**
- * Hors production, rien n'est interdit ici : c'est l'en-tête `X-Robots-Tag` qui refuse
- * l'indexation, et un moteur doit pouvoir lire la page pour le voir.
+ * Les pages qui montrent un événement, et la liste des appels à spectacles, qui y mène. À refuser
+ * par l'en-tête `X-Robots-Tag` et non dans `robots.txt` : un moteur doit pouvoir lire la page pour
+ * voir le refus. Les aperçus de partage n'en tiennent pas compte et continuent de s'afficher.
  */
+export function montreUnEvenement(chemin: string): boolean {
+  return /^\/(events|shows-call)(\/|$)/.test(chemin.split('?')[0]!)
+}
+
+/** L'événement dont ce chemin est une page publique : la seule que son organisateur peut ouvrir. */
+export function evenementIndexable(chemin: string): string | null {
+  const net = sansBarreFinale(chemin.split('?')[0]!)
+  return PAGE_PUBLIQUE_D_EVENEMENT.exec(net)?.[1] ?? null
+}
+
+/** Hors production, rien n'est interdit ici, pour la même raison : l'en-tête s'en charge. */
 export function robotsTxt(siteUrl: string, indexable: boolean): string {
   const lignes = ['User-agent: *']
   if (indexable) {
