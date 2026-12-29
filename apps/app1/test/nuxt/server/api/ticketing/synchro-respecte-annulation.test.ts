@@ -87,10 +87,11 @@ describe('la synchronisation HelloAsso et les annulations locales', () => {
     })
     prismaMock.$transaction.mockImplementation(async (travail: any) => travail(prismaMock))
     prismaMock.ticketingTier.findMany.mockResolvedValue([])
-    prismaMock.ticketingOrder.upsert.mockResolvedValue({ id: 1 })
+    prismaMock.ticketingOption.findMany.mockResolvedValue([])
+    prismaMock.ticketingOrder.findMany.mockResolvedValue([{ id: 1, helloAssoOrderId: 1234 }])
+    prismaMock.ticketingOrder.update.mockResolvedValue({})
     prismaMock.ticketingOrderItem.update.mockResolvedValue({})
-    prismaMock.ticketingOrderItemOption.deleteMany.mockResolvedValue({ count: 0 })
-    prismaMock.ticketingOrderItemOption.createMany.mockResolvedValue({ count: 0 })
+    prismaMock.ticketingOrderItem.createMany.mockResolvedValue({ count: 0 })
   })
 
   const synchroniser = async (
@@ -98,7 +99,20 @@ describe('la synchronisation HelloAsso et les annulations locales', () => {
     billetExistant: Record<string, unknown> | null,
     autresLignes: string[] = []
   ) => {
-    prismaMock.ticketingOrderItem.findFirst.mockResolvedValue(billetExistant)
+    // Seule la première ligne de la charge (900) est déjà en base ; les autres sont créées.
+    prismaMock.ticketingOrderItem.findMany.mockResolvedValue(
+      billetExistant
+        ? [
+            {
+              orderId: 1,
+              helloAssoItemId: 900,
+              selectedOptions: [],
+              mealAccess: [],
+              ...billetExistant,
+            },
+          ]
+        : []
+    )
     mockRecuperer.mockResolvedValue({
       data: [
         {
@@ -167,10 +181,9 @@ describe('la synchronisation HelloAsso et les annulations locales', () => {
     })
 
     it('fait de même pour une ligne créée déjà annulée, date d’annulation comprise', async () => {
-      prismaMock.ticketingOrderItem.create.mockResolvedValue({ id: 78 })
       await synchroniser('Canceled', null)
 
-      const cree = prismaMock.ticketingOrderItem.create.mock.calls[0][0].data
+      const cree = prismaMock.ticketingOrderItem.createMany.mock.calls[0][0].data[0]
       expect(cree).toMatchObject({ state: 'Canceled', refunded: true, refundedById: null })
       expect(cree.sourceCanceledAt).toBeInstanceOf(Date)
     })
@@ -208,19 +221,18 @@ describe('la synchronisation HelloAsso et les annulations locales', () => {
   })
 
   describe('le statut de la commande suit HelloAsso', () => {
-    const statutEcrit = () => prismaMock.ticketingOrder.upsert.mock.calls[0][0]
+    const statutEcrit = () => prismaMock.ticketingOrder.update.mock.calls[0][0].data.status
 
     it('« Annulée » quand HelloAsso a annulé toutes les lignes', async () => {
       await synchroniser('Canceled', existant(), ['Canceled'])
 
-      expect(statutEcrit().update.status).toBe('Refunded')
-      expect(statutEcrit().create.status).toBe('Refunded')
+      expect(statutEcrit()).toBe('Refunded')
     })
 
     it('« Payée » tant qu’une ligne vaut encore', async () => {
       await synchroniser('Canceled', existant(), ['Processed'])
 
-      expect(statutEcrit().update.status).toBe('Processed')
+      expect(statutEcrit()).toBe('Processed')
     })
 
     it('« Payée » quand seuls des billets annulés ICI le sont', async () => {
@@ -228,7 +240,7 @@ describe('la synchronisation HelloAsso et les annulations locales', () => {
       // commande annulée.
       await synchroniser('Processed', existant({ state: 'Canceled', canceledAt: new Date() }))
 
-      expect(statutEcrit().update.status).toBe('Processed')
+      expect(statutEcrit()).toBe('Processed')
     })
   })
 })

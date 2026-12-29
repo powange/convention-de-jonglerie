@@ -89,9 +89,14 @@ describe('import des commandes — les lectures hors de la boucle', () => {
     prismaMock.$transaction.mockImplementation(async (travail: any) => travail(prismaMock))
     prismaMock.ticketingTier.findMany.mockResolvedValue([])
     prismaMock.ticketingOption.findMany.mockResolvedValue([])
-    prismaMock.ticketingOrder.upsert.mockImplementation(async () => ({ id: 1 }))
-    prismaMock.ticketingOrderItem.findFirst.mockResolvedValue(null)
-    prismaMock.ticketingOrderItem.create.mockImplementation(async () => ({ id: 1 }))
+    // Une base minuscule : ce qui est créé par lots est relu avec un identifiant.
+    for (const modele of ['ticketingOrder', 'ticketingOrderItem']) {
+      const lignes: Record<string, unknown>[] = []
+      prismaMock[modele].findMany.mockImplementation(async () => [...lignes])
+      prismaMock[modele].createMany.mockImplementation(async ({ data }: any) => {
+        for (const ligne of data) lignes.push({ id: lignes.length + 1, ...ligne })
+      })
+    }
     prismaMock.ticketingOrderItem.count.mockResolvedValue(0)
     prismaMock.ticketingOrder.count.mockResolvedValue(0)
     prismaMock.externalTicketing.update.mockResolvedValue({})
@@ -110,6 +115,34 @@ describe('import des commandes — les lectures hors de la boucle', () => {
       prismaMock.ticketingOption.findMany,
       'une lecture par billet à option : la requête est restée dans la boucle'
     ).toHaveBeenCalledTimes(1)
+  })
+
+  it('⚠️ LE NOMBRE DE REQUÊTES NE SUIT PAS LE NOMBRE DE COMMANDES', async () => {
+    // Écrit billet par billet, l'import dépassait son délai vers 1 500 commandes et échouait en bloc.
+    const requetes = async (nombre: number) => {
+      mockRecuperer.mockResolvedValue({
+        data: Array.from({ length: nombre }, (_, i) => commande(1000 * nombre + i, 2)),
+        pagination: { totalCount: nombre },
+      })
+      const compter = () =>
+        [
+          'ticketingTier',
+          'ticketingOption',
+          'ticketingOrder',
+          'ticketingOrderItem',
+          'ticketingOrderItemOption',
+          'ticketingOrderItemMeal',
+        ]
+          .flatMap((modele) => Object.values(prismaMock[modele]) as any[])
+          .reduce((total, methode) => total + methode.mock.calls.length, 0)
+      const avant = compter()
+      await handler(evenement)
+      return compter() - avant
+    }
+
+    const petit = await requetes(3)
+    expect(petit).toBeGreaterThan(0)
+    expect(await requetes(200)).toBe(petit)
   })
 
   it('les tarifs aussi — le témoin de ce qui était déjà juste', async () => {

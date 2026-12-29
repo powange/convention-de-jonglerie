@@ -34,6 +34,9 @@ const FICHIERS = [
   'layers/ticketing/server/api/editions/[id]/ticketing/helloasso/tiers.post.ts',
 ]
 
+/** Reçoit son journal de `import.post.ts` : l'interdiction s'y applique, pas la création du journal. */
+const SANS_JOURNAL_PROPRE = 'layers/ticketing/server/utils/import-helloasso.ts'
+
 /**
  * Le code d'un fichier, **commentaires retirés**.
  *
@@ -62,7 +65,7 @@ function appelsConsole(relatif: string): string[] {
 }
 
 describe('journaux du chemin HelloAsso', () => {
-  it.each(FICHIERS)('%s n’emploie plus console.*', (relatif) => {
+  it.each([...FICHIERS, SANS_JOURNAL_PROPRE])('%s n’emploie plus console.*', (relatif) => {
     expect(
       appelsConsole(relatif),
       'passer par `createLogger` : `LOG_LEVEL=info` en production fait disparaître le `debug`, ' +
