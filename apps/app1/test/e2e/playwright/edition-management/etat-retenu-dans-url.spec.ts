@@ -76,6 +76,23 @@ test.describe.serial("L'état réglé est retenu dans l'adresse", () => {
     expect(new URL(page.url()).searchParams.get('onglet')).toBe('nexiste-pas')
   })
 
+  test('les candidatures s’ouvrent sur les plus récentes', async ({ page, goto }) => {
+    // Une constante homonyme d'un autre écran remplaçait le classement d'arrivée : les plus
+    // ANCIENNES s'affichaient en premier.
+    const { editionId } = loadState()
+    const requete = page.waitForRequest(
+      (req) =>
+        req.url().includes(`/api/editions/${editionId}/volunteers/applications`) &&
+        req.url().includes('sortField='),
+      { timeout: 20000 }
+    )
+    await goto(`/editions/${editionId}/gestion/volunteers/applications`, { waitUntil: 'hydration' })
+
+    const parametres = new URL((await requete).url()).searchParams
+    expect(parametres.get('sortField')).toBe('createdAt')
+    expect(parametres.get('sortDir')).toBe('desc')
+  })
+
   test('les candidatures reviennent sur le classement qu’on avait choisi', async ({
     page,
     goto,

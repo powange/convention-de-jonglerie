@@ -629,6 +629,7 @@ import {
   filtresDepuisUrl,
   pageDepuisUrl,
   requeteCandidatures,
+  TRI_PAR_DEFAUT,
 } from '../../../utils/filtres-candidatures-url'
 import {
   chaineDeRequete,
