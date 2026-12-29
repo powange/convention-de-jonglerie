@@ -1,8 +1,7 @@
-import sharp from 'sharp'
-
 import { fichierDeLEvenement } from '../../../../utils/affiche-evenement'
 import { sourceIcone } from '../../../../utils/application-evenement'
 import { estUnNumero } from '../../../../utils/evenement-public'
+import { iconeDeLEvenement } from '../../../../utils/icone-evenement'
 
 /**
  * L'icône de l'application d'un événement, carrée, à la taille demandée (`?taille=192|512`) :
@@ -31,19 +30,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const interieur = masquable ? Math.round(taille * 0.8) : taille
-    let image = sharp(chemin).rotate().resize(interieur, interieur, { fit: 'cover' })
-    if (masquable) {
-      const marge = Math.floor((taille - interieur) / 2)
-      image = image.extend({
-        top: marge,
-        bottom: taille - interieur - marge,
-        left: marge,
-        right: taille - interieur - marge,
-        background: '#ffffff',
-      })
-    }
-    const png = await image.png().toBuffer()
+    const png = await iconeDeLEvenement(chemin, taille, masquable)
     setHeader(event, 'Content-Type', 'image/png')
     // L'URL porte l'empreinte de l'image (`v=`) : une icône changée change d'adresse.
     setHeader(event, 'Cache-Control', 'public, max-age=86400')
