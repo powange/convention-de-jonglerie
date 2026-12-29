@@ -14,6 +14,9 @@ import { unifiedPushService, type PushNotificationData } from './unified-push-se
 import type { NotificationType, Prisma } from '#server/types/prisma'
 
 import { nomDeSalutation } from '#auth/server/utils/nom-de-salutation'
+import { createLogger } from '#core/server/utils/logger'
+
+const journal = createLogger('NOTIFICATIONS')
 
 /**
  * Les paramètres de traduction d'une notification, ramenés à ce que la traduction sait lire.
@@ -126,17 +129,17 @@ export const NotificationService = {
       const allowed = await isNotificationAllowed(data.userId, preferenceKey)
 
       if (!allowed) {
-        console.log(
-          `[NotificationService] Notification ${data.notificationType} bloquée par les préférences utilisateur ${data.userId}`
+        journal.debug(
+          `Notification ${data.notificationType} bloquée par les préférences utilisateur ${data.userId}`
         )
         return null // Ne pas créer la notification
       }
-      console.log(
-        `[NotificationService] Notification ${data.notificationType} autorisée pour l'utilisateur ${data.userId}`
+      journal.debug(
+        `Notification ${data.notificationType} autorisée pour l'utilisateur ${data.userId}`
       )
     } else {
-      console.log(
-        `[NotificationService] Notification sans type spécifié envoyée à l'utilisateur ${data.userId} (non filtrée)`
+      journal.debug(
+        `Notification sans type spécifié envoyée à l'utilisateur ${data.userId} (non filtrée)`
       )
     }
 
@@ -174,9 +177,7 @@ export const NotificationService = {
     // Envoyer la notification en temps réel via SSE
     try {
       const sent = await notificationStreamManager.notifyUser(data.userId, notification)
-      console.log(
-        `[NotificationService] Notification ${notification.id} ${sent ? 'envoyée' : 'non envoyée'} via SSE`
-      )
+      journal.debug(`Notification ${notification.id} ${sent ? 'envoyée' : 'non envoyée'} via SSE`)
     } catch (error) {
       console.error('[NotificationService] Erreur envoi SSE:', error)
       // Ne pas faire échouer la création de notification si SSE échoue
@@ -207,8 +208,8 @@ export const NotificationService = {
       }
 
       const pushSent = await unifiedPushService.sendToUser(notification.userId, pushData)
-      console.log(
-        `[NotificationService] Notification ${notification.id} ${pushSent ? 'envoyée' : 'non envoyée'} via Push (FCM, langue: ${userLang})`
+      journal.debug(
+        `Notification ${notification.id} ${pushSent ? 'envoyée' : 'non envoyée'} via Push (FCM, langue: ${userLang})`
       )
     } catch (error) {
       console.error('[NotificationService] Erreur envoi Push:', error)
@@ -292,14 +293,12 @@ export const NotificationService = {
               listUnsubscribe: `${baseUrl}${CHEMIN_DES_PREFERENCES}`,
             })
 
-            console.log(
-              `[NotificationService] Email notification ${notification.id} ${emailSent ? 'envoyé' : 'non envoyé'} à ${user.email} (langue: ${preferredLanguage})`
+            journal.debug(
+              `Email notification ${notification.id} ${emailSent ? 'envoyé' : 'non envoyé'} à ${user.email} (langue: ${preferredLanguage})`
             )
           }
         } else {
-          console.log(
-            `[NotificationService] Email notification bloquée par les préférences utilisateur ${data.userId}`
-          )
+          journal.debug(`Email notification bloquée par les préférences utilisateur ${data.userId}`)
         }
       } catch (error) {
         console.error('[NotificationService] Erreur envoi Email:', error)

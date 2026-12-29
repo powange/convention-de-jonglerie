@@ -1,5 +1,9 @@
 import { messengerStreamService } from './messenger-unread-service'
 
+import { createLogger } from '#core/server/utils/logger'
+
+const journal = createLogger('PRESENCE')
+
 /**
  * Service de gestion de présence dans les conversations
  * Permet de savoir en temps réel quels utilisateurs sont sur quelle conversation
@@ -43,8 +47,8 @@ class ConversationPresenceService {
 
     // Notifier au seul passage 0 → 1 : un deuxième onglet n'est pas une arrivée.
     if (avant === 0) {
-      console.log(
-        `✅ [Presence] Utilisateur ${userId} rejoint conversation ${conversationId} (${connexions.size} présent(s))`
+      journal.debug(
+        `Utilisateur ${userId} rejoint conversation ${conversationId} (${connexions.size} présent(s))`
       )
 
       // Notifier les autres participants via SSE
@@ -82,8 +86,8 @@ class ConversationPresenceService {
 
     // Logger et notifier uniquement au départ de la dernière connexion
     if (reste === 0) {
-      console.log(
-        `👋 [Presence] Utilisateur ${userId} quitte conversation ${conversationId} (${connexions.size} présent(s))`
+      journal.debug(
+        `Utilisateur ${userId} quitte conversation ${conversationId} (${connexions.size} présent(s))`
       )
 
       // Notifier les autres participants via SSE

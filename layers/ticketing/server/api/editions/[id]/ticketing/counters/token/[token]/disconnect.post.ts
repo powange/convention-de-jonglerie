@@ -1,9 +1,12 @@
 import { z } from 'zod'
 
+import { createLogger } from '#core/server/utils/logger'
 import { wrapApiHandler } from '#server/utils/api-helpers'
 import { requireAuth } from '#server/utils/auth-utils'
 import { counterStreamManager } from '#server/utils/ticketing-counter-sse'
 import { validateEditionId } from '#server/utils/validation-helpers'
+
+const journal = createLogger('COMPTEUR-SSE')
 
 const disconnectSchema = z.object({
   sessionId: z.string().min(1),
@@ -37,7 +40,7 @@ export default wrapApiHandler(
     const disconnected = counterStreamManager.disconnectSession(sessionId, editionId, counter.id)
 
     if (!disconnected) {
-      console.log(`[Counter SSE] Tentative de déconnexion d'une session inexistante: ${sessionId}`)
+      journal.debug(`Tentative de déconnexion d'une session inexistante: ${sessionId}`)
     }
 
     return createSuccessResponse(

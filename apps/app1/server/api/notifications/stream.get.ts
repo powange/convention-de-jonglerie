@@ -1,12 +1,15 @@
+import { createLogger } from '#core/server/utils/logger'
 import { wrapApiHandler } from '#server/utils/api-helpers'
 import { requireAuth } from '#server/utils/auth-utils'
 import { notificationStreamManager } from '#server/utils/notification-stream-manager'
+
+const journal = createLogger('SSE')
 
 export default wrapApiHandler(
   async (event) => {
     const user = requireAuth(event)
 
-    console.log(`[SSE] Nouvelle connexion de streaming pour user ${user.id}`)
+    journal.debug(`Nouvelle connexion de streaming pour user ${user.id}`)
 
     // Configuration des headers SSE
     setHeader(event, 'Content-Type', 'text/event-stream')
@@ -28,7 +31,7 @@ export default wrapApiHandler(
               isControllerClosed = true
             } catch {
               // Controller déjà fermé, ignorer l'erreur
-              console.log(`[SSE] Controller déjà fermé pour user ${user.id}`)
+              journal.debug(`Controller déjà fermé pour user ${user.id}`)
             }
           }
         }
@@ -50,7 +53,7 @@ export default wrapApiHandler(
         const streamWrapper = {
           push: (message: { event?: string; data: string }): boolean => {
             if (isControllerClosed) {
-              console.log(`[SSE] Tentative d'envoi sur controller fermé pour user ${user.id}`)
+              journal.debug(`Tentative d'envoi sur controller fermé pour user ${user.id}`)
               return false
             }
             try {
@@ -111,7 +114,7 @@ export default wrapApiHandler(
 
         // Gestion de la fermeture (une seule fois)
         const cleanup = () => {
-          console.log(`[SSE] Nettoyage connexion pour user ${user.id}`)
+          journal.debug(`Nettoyage connexion pour user ${user.id}`)
           notificationStreamManager.removeConnection(connectionId)
           safeClose()
         }
@@ -121,7 +124,7 @@ export default wrapApiHandler(
       },
 
       cancel() {
-        console.log(`[SSE] Stream annulé pour user ${user.id}`)
+        journal.debug(`Stream annulé pour user ${user.id}`)
       },
     })
 

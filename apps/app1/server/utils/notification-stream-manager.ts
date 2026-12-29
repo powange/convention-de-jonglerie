@@ -1,3 +1,7 @@
+import { createLogger } from '#core/server/utils/logger'
+
+const journal = createLogger('SSE')
+
 interface StreamWrapper {
   /**
    * Envoie un message, et dit s'il est PARTI.
@@ -219,7 +223,7 @@ class NotificationStreamManager {
         })
         if (aEtePousse(pousse)) sentCount++
         else {
-          console.log(`[SSE] Connexion ${connectionId} ne reçoit plus : retrait`)
+          journal.debug(`Connexion ${connectionId} ne reçoit plus : retrait`)
           toRemove.push(connectionId)
         }
       } catch (error) {
@@ -255,7 +259,7 @@ class NotificationStreamManager {
          */
         if (aEtePousse(pousse)) connection.lastPing = new Date()
         else {
-          console.log(`[SSE] Ping refusé par ${connectionId} : retrait`)
+          journal.debug(`Ping refusé par ${connectionId} : retrait`)
           toRemove.push(connectionId)
         }
       } catch (error) {

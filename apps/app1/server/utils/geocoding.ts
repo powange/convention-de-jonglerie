@@ -1,3 +1,7 @@
+import { createLogger } from '#core/server/utils/logger'
+
+const journal = createLogger('GEOCODAGE')
+
 export interface GeocodingResult {
   latitude: number
   longitude: number
@@ -78,21 +82,21 @@ export async function geocodeAddress(
     let result = await makeGeocodingRequest(fullAddress)
 
     if (result) {
-      console.log('Géocodage réussi avec adresse complète:', fullAddress)
+      journal.debug('Géocodage réussi avec adresse complète', fullAddress)
       return result
     }
 
     // Fallback avec seulement ville, code postal et pays
-    console.log('Tentative fallback pour:', city, postalCode, country)
+    journal.debug('Tentative fallback pour', { city, postalCode, country })
     const simpleAddress = [city, postalCode, country].join(', ')
     result = await makeGeocodingRequest(simpleAddress)
 
     if (result) {
-      console.log('Géocodage réussi avec adresse simplifiée:', simpleAddress)
+      journal.debug('Géocodage réussi avec adresse simplifiée', simpleAddress)
       return result
     }
 
-    console.log('Aucun résultat de géocodage pour:', fullAddress)
+    journal.debug('Aucun résultat de géocodage pour', fullAddress)
     return null
   } catch (error) {
     console.error('Erreur lors du géocodage:', error)
