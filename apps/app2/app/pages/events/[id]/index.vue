@@ -156,6 +156,8 @@
  * Le pendant de la page d'une édition d'app1 (`/editions/:id`) : informations, affiche, adresse,
  * liens, et ce à quoi on peut participer.
  */
+import { adresseComplete } from '#shared/referencement'
+
 const route = useRoute()
 
 interface PagePublique {
@@ -305,10 +307,17 @@ function ouvrir(p: Participation) {
   else navigateTo(p.to)
 }
 
+const resume = computed(
+  () => e.value.description?.slice(0, 160) || `${e.value.name}, ${dates.value}`
+)
+const siteUrl = useRuntimeConfig().public.siteUrl
 useSeoMeta({
   title: () => `${e.value.name} — Flowvent`,
-  description: () => e.value.description?.slice(0, 160) || `${e.value.name}, ${dates.value}`,
-  ogImage: () => e.value.imageUrl ?? undefined,
+  description: resume,
+  ogTitle: () => e.value.name,
+  ogDescription: resume,
+  // Sans affiche, l'image de Flowvent posée par app.vue reste.
+  ogImage: () => (e.value.imageUrl ? adresseComplete(siteUrl, e.value.imageUrl) : undefined),
   // Un aperçu d'équipe ne doit pas être indexé.
   robots: () => (page.value?.estPublique ? 'index, follow' : 'noindex, nofollow'),
 })

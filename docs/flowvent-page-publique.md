@@ -17,7 +17,20 @@ l'organisateur choisit de montrer au public.
   (`server/utils/evenement-public.ts`) : `pagePublique` ouvre l'événement à tous, comme une page
   bénévoles publique ou un appel à spectacles en ligne. Sinon 404, l'existence ne se devine pas.
 
-### Côté gestion (« Informations de l'événement »)
+### Moteurs de recherche et aperçus de partage
+
+Tout est écrit dans `apps/app2/shared/referencement.ts`.
+
+- **Production seulement** : ailleurs (`NUXT_ENV: 'release'`, développement), chaque réponse porte
+  `X-Robots-Tag: noindex, nofollow` et `/sitemap.xml` répond 404.
+- **`/sitemap.xml`** ne liste que l'accueil, les tarifs et la politique de confidentialité. Les
+  événements publiés n'y sont pas : l'écran qui publie promet de montrer la page à « toute personne
+  qui a le lien ».
+- **Adresse canonique** sur une liste fermée de pages publiques, sans paramètres d'adresse.
+- **Image d'aperçu** : l'affiche de l'événement, sinon `public/partage.png` (1200 × 630 ;
+  incrémenter `?v=` si elle change).
+
+## Côté gestion (« Informations de l'événement »)
 
 - **Lieu** : nom du lieu, adresse, complément, code postal, ville, pays.
 - **Page publique** : l'interrupteur (fermée par défaut, pour qu'aucun événement en préparation ne
