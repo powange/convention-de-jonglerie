@@ -2,7 +2,7 @@
   <div class="space-y-2">
     <div class="flex items-center justify-between">
       <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">
-        {{ $t('gestion.task.checklist.title') }}
+        {{ titre ?? $t('gestion.task.checklist.title') }}
         <span v-if="localItems.length" class="text-xs text-gray-500 ml-2">
           {{ doneCount }} / {{ localItems.length }}
         </span>
@@ -13,7 +13,9 @@
       <li v-for="item in localItems" :key="item.id" class="flex items-center gap-2 group">
         <UCheckbox
           :model-value="item.done"
-          :disabled="!canEdit || togglingIds.has(item.id)"
+          :label="canEdit ? undefined : item.title"
+          :ui="canEdit || !item.done ? undefined : { label: 'line-through text-muted' }"
+          :disabled="(!canEdit && !canToggle) || togglingIds.has(item.id)"
           @update:model-value="(v) => toggleItem(item, !!v)"
         />
         <template v-if="editingItemId === item.id">
@@ -43,12 +45,11 @@
             @click="cancelEdit"
           />
         </template>
-        <template v-else>
+        <template v-else-if="canEdit">
           <span class="flex-1 text-sm" :class="item.done ? 'line-through text-gray-400' : ''">
             {{ item.title }}
           </span>
           <UButton
-            v-if="canEdit"
             :aria-label="$t('common.edit')"
             icon="i-heroicons-pencil-square"
             size="xs"
@@ -58,7 +59,6 @@
             @click="startEdit(item)"
           />
           <UButton
-            v-if="canEdit"
             :aria-label="$t('common.delete')"
             icon="i-heroicons-trash"
             size="xs"
@@ -100,6 +100,7 @@
   <!-- Ouverte par la seule désignation d'une cible, refermée quand elle repasse à `null` : un
        second booléen aurait fallu tenir en phase avec elle, et se serait désynchronisé un jour. -->
   <UiConfirmModal
+    v-if="canEdit"
     :model-value="itemASupprimer !== null"
     :title="t('gestion.task.checklist.delete_title')"
     :description="
@@ -132,7 +133,12 @@ const props = defineProps<{
   editionId: number
   taskId: number
   items: ChecklistItem[]
+  /** Ajouter, renommer, supprimer et cocher. */
   canEdit: boolean
+  /** Cocher seulement : une personne à qui la tâche est confiée. */
+  canToggle?: boolean
+  /** Remplace l'intitulé des écrans de gestion, dont les textes ne sont pas chargés ailleurs. */
+  titre?: string
 }>()
 
 const emit = defineEmits<{

@@ -50,6 +50,17 @@
           <div class="prose prose-sm dark:prose-invert max-w-none" v-html="renderedDescription" />
         </div>
 
+        <TasksTaskChecklist
+          v-if="task.checklistItems?.length"
+          :key="task.id"
+          :edition-id="editionId"
+          :task-id="task.id"
+          :items="task.checklistItems"
+          :can-edit="false"
+          can-toggle
+          :titre="$t('tasks.checklist')"
+        />
+
         <div class="pt-4 border-t border-gray-200 dark:border-gray-800">
           <TasksTaskComments
             :edition-id="editionId"
@@ -94,6 +105,7 @@ interface MyTaskItem {
   deadline: string | null
   group: { id: number; name: string } | null
   assignments: TaskAssignment[]
+  checklistItems?: { id: number; title: string; done: boolean; displayOrder: number }[]
 }
 
 const props = defineProps<{

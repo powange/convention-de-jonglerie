@@ -87,6 +87,14 @@
                           <UIcon name="i-heroicons-calendar" class="size-3" />
                           {{ formatDeadline(task.deadline) }}
                         </div>
+                        <div
+                          v-if="task.checklistItems?.length"
+                          class="text-xs text-gray-500 flex items-center gap-1"
+                        >
+                          <UIcon name="i-heroicons-check-circle" class="size-3" />
+                          {{ task.checklistItems.filter((i) => i.done).length }} /
+                          {{ task.checklistItems.length }}
+                        </div>
                         <div v-if="task.tagAssignments.length" class="flex flex-wrap gap-1">
                           <TasksTaskTagBadge
                             v-for="a in task.tagAssignments"
@@ -186,6 +194,7 @@ interface MyTaskItem {
   group: { id: number; name: string } | null
   assignments: TaskAssignment[]
   tagAssignments: TagAssignment[]
+  checklistItems?: { id: number; title: string; done: boolean; displayOrder: number }[]
 }
 
 const route = useRoute()
