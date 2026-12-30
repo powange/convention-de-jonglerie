@@ -169,6 +169,11 @@
                   {{ activeFiltersCount }}
                 </UBadge>
               </UButton>
+              <TicketingExportCommandes
+                :edition-id="editionId"
+                :criteres="criteresDeLaListe"
+                :disabled="loading || totalOrders === 0"
+              />
             </div>
 
             <!-- Section des filtres (cachée par défaut) -->
@@ -2453,6 +2458,12 @@ const formatDate = (date: string | Date) => {
 // Conservé comme point d'entrée du gabarit ; la règle, elle, vit dans `montant-ligne-commande`.
 const getItemTotalAmount = montantTotalDeLaLigne
 
+/** Recherche et filtres en cours : la liste et l'export partent des mêmes. */
+const criteresDeLaListe = computed(() => ({
+  search: debouncedSearchQuery.value,
+  ...requeteDesFiltres(filtres),
+}))
+
 // Charger les commandes avec pagination
 const loadOrders = async () => {
   loading.value = true
@@ -2460,8 +2471,7 @@ const loadOrders = async () => {
     const response = await fetchOrders(editionId, {
       page: currentPage.value,
       limit: pageSize.value,
-      search: debouncedSearchQuery.value,
-      ...requeteDesFiltres(filtres),
+      ...criteresDeLaListe.value,
     })
 
     orders.value = response.data || []

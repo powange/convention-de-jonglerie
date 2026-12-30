@@ -80,6 +80,8 @@ describe('/api/editions/[id]/ticketing/orders GET', () => {
           {
             ...mockOrders[0]!.items[0],
             retenuParLesFiltres: true,
+            annule: false,
+            donneAcces: true,
             // Le billet n'est pas annulé : on ne doit rien.
             refundDue: null,
             // Qui a accordé la remise — `null` quand il n'y en a pas, ou si le compte a disparu.

@@ -14,6 +14,12 @@ export interface OrderItem {
   customFields: any
   entryValidated: boolean
   entryValidatedAt: Date | null
+  /** La remise accordée, en centimes. */
+  discountAmount?: number | null
+  /** Posés par la liste : retenu par les filtres, plus valable, attendu à l'entrée. */
+  retenuParLesFiltres?: boolean
+  annule?: boolean
+  donneAcces?: boolean
   tier?: {
     id: number
     name: string
@@ -45,6 +51,8 @@ export interface Order {
   amount: number
   /** La part de `amount` dont les billets sont annulés, options comprises. Rendue par la liste. */
   canceledAmount?: number
+  /** Les remises accordées sur les billets encore valables. Rendue par la liste. */
+  discountAmount?: number
   status: string
   paymentMethod?: string | null
   checkNumber?: string | null
