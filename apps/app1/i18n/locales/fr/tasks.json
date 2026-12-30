@@ -1,5 +1,6 @@
 {
   "tasks": {
+    "checklist": "Checklist",
     "comments": {
       "confirm_delete": "Supprimer ce commentaire ?",
       "delete_title": "Supprimer le commentaire",
