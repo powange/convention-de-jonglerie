@@ -48,7 +48,7 @@
             <li><code>edition.jugglingEdgeUrl</code> - URL JugglingEdge</li>
             <li>
               <code>edition.status</code> - Statut de l'édition (PLANNED | PUBLISHED | OFFLINE |
-              CANCELLED)
+              CANCELLED). Sans statut, l'édition est créée hors ligne.
             </li>
             <li><code>edition.volunteersOpen</code> - Inscriptions bénévoles ouvertes</li>
             <li><code>edition.volunteersDescription</code> - Description pour bénévoles</li>

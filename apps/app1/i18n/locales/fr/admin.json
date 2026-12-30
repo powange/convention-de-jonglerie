@@ -452,6 +452,7 @@
         "section_volunteers": "Bénévolat",
         "start_date": "Date de début",
         "status": "Statut",
+        "status_help": "Sans statut, l'édition est créée hors ligne.",
         "ticketing_url": "URL de billetterie",
         "timezone": "Fuseau horaire",
         "timezone_placeholder": "Europe/Paris",

@@ -244,6 +244,44 @@ test.describe.serial('Formulaire de candidature bénévole (parcours interface)'
     await context.close()
   })
 
+  test('retirer sa candidature demande confirmation', async ({ browser }) => {
+    const { editionId } = loadState()
+
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+    const page = await context.newPage()
+    await connecterBenevole(page, EMAIL, MOT_DE_PASSE)
+    await page.goto(`${BASE}/editions/${editionId}/volunteers`, { waitUntil: 'domcontentloaded' })
+
+    let retraits = 0
+    page.on('request', (requete) => {
+      if (requete.url().endsWith('/volunteers/applications') && requete.method() === 'DELETE') {
+        retraits++
+      }
+    })
+
+    const retirer = page.getByRole('button', { name: 'Retirer ma candidature', exact: true })
+    const modale = page.getByRole('dialog')
+
+    // Renoncer : rien ne part, la candidature est toujours là.
+    await retirer.click()
+    await expect(modale.getByText(/il faudra candidater à nouveau/i)).toBeVisible()
+    await modale.getByRole('button', { name: 'Annuler', exact: true }).click()
+    await expect(modale).toHaveCount(0)
+    expect(retraits).toBe(0)
+
+    await retirer.click()
+    const [reponse] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith('/volunteers/applications') && r.request().method() === 'DELETE'
+      ),
+      modale.getByRole('button', { name: 'Retirer ma candidature', exact: true }).click(),
+    ])
+    expect(reponse.ok(), `retrait refusé: ${await reponse.text()}`).toBe(true)
+    await expect(retirer).toHaveCount(0)
+
+    await context.close()
+  })
+
   test('nettoyer : refermer le recrutement et remettre l’édition hors ligne', async ({ page }) => {
     const { editionId } = loadState()
     await updateVolunteerSettings(page, editionId, { open: false })
