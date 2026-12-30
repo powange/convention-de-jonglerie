@@ -96,3 +96,15 @@ export function articlesRetenus<T extends ArticleAFiltrer>(
   if (!filtresDArticlesActifs(filtres)) return [...articles]
   return articles.filter((article) => articleRetenu(article, filtres))
 }
+
+/**
+ * Les articles que le SERVEUR a marqués comme retenus, dans la réponse de la liste.
+ *
+ * Un article sans marque compte comme retenu : c'est ce que rend la liste quand aucun filtre ne
+ * porte sur les billets, et mieux vaut montrer un billet de trop qu'en cacher un sans raison.
+ */
+export function articlesMarquesRetenus<T extends { retenuParLesFiltres?: boolean }>(
+  articles: readonly T[] | null | undefined
+): T[] {
+  return (articles ?? []).filter((article) => article.retenuParLesFiltres !== false)
+}

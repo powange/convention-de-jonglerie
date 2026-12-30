@@ -252,6 +252,61 @@ test.describe.serial("Module Billetterie — contrôle d'accès (validation d'en
     expect(lignes[1]).toContain('"Pass contrôle accès E2E"')
   })
 
+  test('masquer les billets hors filtre, panneau des filtres replié', async ({ page, goto }) => {
+    const { editionId } = loadState()
+    const billetterie = `${BASE}/api/editions/${editionId}/ticketing`
+    const nom = `E2EMasquer${stamp}`
+
+    // Une commande de deux billets, dont un seul est entré.
+    const creation = await apiPost(page, `${billetterie}/add-participant-manually`, {
+      data: {
+        payerFirstName,
+        payerLastName: nom,
+        payerEmail: `e2e-masquer-${stamp}@example.com`,
+        items: [{ tierId, quantity: 2 }],
+        paymentMethod: null,
+      },
+    })
+    expect(creation.ok()).toBe(true)
+    const commandeId = (await creation.json()).data.order.id
+
+    const liste = await page.request.get(`${billetterie}/orders?search=${nom}`)
+    const [entre, pasEntre] = (await liste.json()).data[0].items.map((i: { id: number }) => i.id)
+    const validation = await apiPost(page, `${billetterie}/validate-entry`, {
+      data: { participantIds: [entre], type: 'ticket' },
+    })
+    expect(validation.ok()).toBe(true)
+
+    const ecran = `${BASE}/editions/${editionId}/gestion/ticketing/orders?search=${nom}`
+    const coche = page.getByRole('checkbox', { name: 'Masquer les billets hors filtre' })
+    const billet = (id: number) => page.locator(`[data-billet="${id}"]`)
+
+    // Sans filtre, rien à masquer : pas de case.
+    await goto(ecran, { waitUntil: 'hydration' })
+    await expect(billet(pasEntre)).toBeVisible({ timeout: 15000 })
+    await expect(coche).toHaveCount(0)
+
+    // Filtrée, la commande garde ses deux billets tant que la case n'est pas cochée.
+    await goto(`${ecran}&entryStatus=validated`, { waitUntil: 'hydration' })
+    await expect(billet(entre)).toBeVisible({ timeout: 15000 })
+    await expect(billet(pasEntre)).toBeVisible()
+
+    await coche.click()
+    await expect(billet(pasEntre)).toHaveCount(0)
+    await expect(billet(entre)).toBeVisible()
+    // Le billet caché reste annoncé.
+    await expect(page.getByText('(+1 hors filtre)')).toBeVisible()
+
+    await coche.click()
+    await expect(billet(pasEntre)).toBeVisible()
+
+    // Deux suppressions : la première annule la commande, la seconde l'efface.
+    for (let i = 0; i < 2; i++) {
+      const suppression = await apiDelete(page, `${billetterie}/orders/${commandeId}`)
+      expect(suppression.ok()).toBe(true)
+    }
+  })
+
   test('dévalider son entrée via invalidate-entry', async ({ page }) => {
     const { editionId } = loadState()
     if (!orderItemId) throw new Error('orderItemId manquant')
