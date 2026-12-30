@@ -1,3 +1,4 @@
+import { articlesMarquesRetenus } from '../../../shared/utils/articles-de-commande-retenus'
 import { commandeEstAnnulee } from '../commande-annulee'
 
 import { nomDuFournisseur } from './fournisseur'
@@ -66,8 +67,7 @@ const nomDuPayeur = (commande: Order) =>
   [commande.payerFirstName, commande.payerLastName].filter(Boolean).join(' ')
 
 /** Les lignes de cette commande que les filtres retiennent, comme à l'écran. */
-const lignesRetenues = (commande: Order): OrderItem[] =>
-  (commande.items ?? []).filter((ligne) => ligne.retenuParLesFiltres !== false)
+const lignesRetenues = (commande: Order): OrderItem[] => articlesMarquesRetenus(commande.items)
 
 function composer<T>(
   colonnes: Colonne<T>[],

@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   articleRetenu,
+  articlesMarquesRetenus,
   articlesRetenus,
   filtresDArticlesActifs,
 } from '../../../../../layers/ticketing/shared/utils/articles-de-commande-retenus'
+import {
+  filtresVides,
+  requeteDesFiltres,
+} from '../../../../../layers/ticketing/app/utils/filtres-commandes'
 
 /**
  * Le tri des articles d'une commande selon les filtres de l'écran.
@@ -143,5 +148,37 @@ describe('articlesRetenus', () => {
 
   it('peut ne rien garder', () => {
     expect(articlesRetenus(COMMANDE, { tierIds: [999] })).toEqual([])
+  })
+})
+
+describe('la case « Masquer les billets hors filtre »', () => {
+  it('ne garde que les billets marqués retenus, dans l’ordre', () => {
+    const billets = [
+      { id: 1, retenuParLesFiltres: true },
+      { id: 2, retenuParLesFiltres: false },
+      { id: 3, retenuParLesFiltres: true },
+    ]
+    expect(articlesMarquesRetenus(billets).map((b) => b.id)).toEqual([1, 3])
+  })
+
+  it('ne cache jamais un billet que le serveur n’a pas marqué', () => {
+    expect(articlesMarquesRetenus([{ id: 1 }, { id: 2 }])).toHaveLength(2)
+    expect(articlesMarquesRetenus(undefined)).toEqual([])
+  })
+
+  it('n’est proposée que pour un filtre qui écarte des billets', () => {
+    // La règle est celle du serveur, nourrie par la requête que l'écran lui envoie : un critère
+    // renommé d'un seul côté ferait disparaître la case sans aucune erreur.
+    const proposee = (filtres: object) =>
+      filtresDArticlesActifs(requeteDesFiltres({ ...filtresVides(), ...filtres }))
+
+    expect(proposee({})).toBe(false)
+    expect(proposee({ tarifs: [1] })).toBe(true)
+    expect(proposee({ options: [1] })).toBe(true)
+    expect(proposee({ statutEntree: 'validated' })).toBe(true)
+    expect(proposee({ typesDeLigne: ['Donation'] })).toBe(true)
+    // Ceux-là choisissent des commandes, et n'y grisent aucun billet.
+    expect(proposee({ statuts: ['Pending'] })).toBe(false)
+    expect(proposee({ moyensDePaiement: ['cash'] })).toBe(false)
   })
 })

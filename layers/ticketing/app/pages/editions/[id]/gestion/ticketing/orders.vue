@@ -176,6 +176,15 @@
               />
             </div>
 
+            <!-- Hors du panneau, pour rester accessible quand il est replié. Seulement si un
+                 filtre porte sur les BILLETS : un filtre de commande n'en grise aucun, et la case
+                 n'aurait alors aucun effet. -->
+            <UCheckbox
+              v-if="desBilletsPeuventEtreEcartes"
+              v-model="masquerHorsFiltre"
+              :label="$t('gestion.ticketing.orders_hide_filtered_out')"
+            />
+
             <!-- Section des filtres (cachée par défaut) -->
             <div v-if="isFiltersOpen" class="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -775,16 +784,18 @@
             </div>
             <div class="space-y-2">
               <div
-                v-for="item in order.items"
+                v-for="item in articlesAffiches(order)"
                 :key="item.id"
+                :data-billet="item.id"
                 class="flex items-start justify-between gap-4 p-3 rounded-lg"
                 :class="[
                   item.entryValidated
                     ? 'bg-green-50 dark:bg-green-900/20 border-2 border-green-200 dark:border-green-800'
                     : 'bg-gray-50 dark:bg-gray-900/50 border-2 border-gray-200 dark:border-gray-700',
                   // Écarté par le filtre : présent, mais visiblement hors du compte. L'estomper
-                  // plutôt que le masquer — la commande reste ce qu'elle est, et cacher un billet
-                  // ferait croire qu'il n'a pas été vendu.
+                  // par défaut plutôt que le masquer : cacher un billet sans qu'on l'ait demandé
+                  // ferait croire qu'il n'a pas été vendu. La case du haut le permet, et le
+                  // « (+N hors filtre) » reste affiché.
                   item.retenuParLesFiltres === false ? 'opacity-40 grayscale' : '',
                 ]"
               >
@@ -1774,6 +1785,10 @@ import {
   montantNetDeLaLigne,
   remiseDeLaLigne,
 } from '#core/shared/utils/remise-de-ligne'
+import {
+  articlesMarquesRetenus,
+  filtresDArticlesActifs,
+} from '#ticketing/shared/utils/articles-de-commande-retenus'
 
 const { money } = useEditionCurrency()
 
@@ -1937,8 +1952,19 @@ const itemTypeOptions = [
  * servie avant cette version, ou un cas qu'on n'a pas prévu — compte comme retenu : mieux vaut
  * un compte inchangé qu'un compte amputé sans raison visible.
  */
-const nombreDarticlesRetenus = (order: any): number =>
-  (order.items ?? []).filter((item: any) => item.retenuParLesFiltres !== false).length
+const nombreDarticlesRetenus = (order: any): number => articlesMarquesRetenus(order.items).length
+
+/** La case « Masquer les billets hors filtre », décochée à l'arrivée sur la page. */
+const masquerHorsFiltre = ref(false)
+
+/** Même règle que le serveur : le filtre posé peut-il écarter des billets d'une commande ? */
+const desBilletsPeuventEtreEcartes = computed(() =>
+  filtresDArticlesActifs(requeteDesFiltres(filtres))
+)
+
+/** Les billets à dérouler sous une commande : tous, ou les seuls retenus si la case est cochée. */
+const articlesAffiches = (order: Order) =>
+  masquerHorsFiltre.value ? articlesMarquesRetenus(order.items) : (order.items ?? [])
 
 const getItemIconInfo = (type: string | null) => {
   switch (type) {
