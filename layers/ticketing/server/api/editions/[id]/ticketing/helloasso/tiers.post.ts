@@ -216,9 +216,12 @@ export default wrapApiHandler(
                   })
                 }
               } else {
-                // Si le tarif n'a plus de custom fields, supprimer toutes les associations
+                // Plus aucun champ chez HelloAsso : retirer les siens, pas ceux saisis ici.
                 await tx.ticketingTierCustomFieldAssociation.deleteMany({
-                  where: { tierId: upsertedTier.id },
+                  where: {
+                    tierId: upsertedTier.id,
+                    customField: { helloAssoCustomFieldId: { not: null } },
+                  },
                 })
               }
 
@@ -378,6 +381,8 @@ export default wrapApiHandler(
             }
           }
 
+          const optionsImportees = new Set(optionIdMap.values())
+
           // Pour chaque tarif HelloAsso avec des options
           for (const haTier of result.tiers || []) {
             // Trouver le tarif sauvegardé correspondant
@@ -399,8 +404,9 @@ export default wrapApiHandler(
               }
             }
 
+            // Une option saisie ici n'est jamais dans la réponse de HelloAsso : son lien reste.
             const associationsToDelete = existingAssociations.filter(
-              (a) => !expectedOptionIds.has(a.optionId)
+              (a) => optionsImportees.has(a.optionId) && !expectedOptionIds.has(a.optionId)
             )
             if (associationsToDelete.length > 0) {
               await tx.ticketingTierOption.deleteMany({

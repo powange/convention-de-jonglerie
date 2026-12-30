@@ -598,6 +598,21 @@
         "status_label": "Statut",
         "title": "Tarif HelloAsso"
       },
+      "attach": {
+        "alert_action": "Voir et rattacher",
+        "alert_description": "Des tarifs saisis à la main portent le même nom qu'un tarif importé de HelloAsso. Vous pouvez les réunir en un seul.",
+        "alert_title": "Un tarif semble en double | {count} tarifs semblent en double",
+        "confirm": "Rattacher",
+        "done": "Tarif rattaché | {count} tarifs rattachés",
+        "error": "Impossible de rattacher les tarifs",
+        "explanation": "Les billets, quotas, repas et articles à remettre du tarif saisi à la main passent sur le tarif HelloAsso, puis le tarif saisi à la main disparaît. Le prix affiché devient celui de HelloAsso ; les montants déjà payés ne changent pas. Cette action est définitive.",
+        "free_price": "Prix libre",
+        "imported": "HelloAsso",
+        "manual": "Saisi à la main",
+        "price_differs": "Prix différents",
+        "sold": "aucun billet | 1 billet | {count} billets",
+        "title": "Rattacher les tarifs en double"
+      },
       "name_required": "Le nom du tarif est obligatoire",
       "sync_label": "Sync:",
       "updated": "Tarif modifié avec succès"

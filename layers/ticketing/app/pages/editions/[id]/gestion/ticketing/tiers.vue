@@ -62,6 +62,11 @@
         />
         <UTabs v-model="activeTab" :items="tabs" variant="link" :ui="{ list: 'hidden sm:flex' }">
           <template #tarifs>
+            <TicketingTarifsARattacher
+              :tiers="tiers"
+              :edition-id="editionId"
+              @rattaches="loadData"
+            />
             <TicketingTiersList
               :tiers="tiers"
               :loading="loading"
