@@ -4,7 +4,10 @@ import { wrapApiHandler, createPaginatedResponse } from '#server/utils/api-helpe
 import { requireAuth } from '#server/utils/auth-utils'
 import { canManageTicketingById } from '#server/utils/permissions/edition-permissions'
 import { alternativesMotCle, motsClesDeLaRequete } from '#server/utils/recherche-mots-cles'
-import { estUnBilletAnnule } from '#server/utils/ticketing/billets-qui-comptent'
+import {
+  estUnBilletAnnule,
+  TYPES_SANS_DROIT_D_ENTREE,
+} from '#server/utils/ticketing/billets-qui-comptent'
 import { resoudreLesValidateurs } from '#server/utils/ticketing/nom-du-validateur'
 import { billetARembourser, montantARembourser } from '#server/utils/ticketing/remboursement-du'
 import { validatePagination, validateEditionId } from '#server/utils/validation-helpers'
@@ -600,6 +603,10 @@ export default wrapApiHandler(
           /** Qui a accordé la remise. `discountedAt` voyage déjà avec le reste de la ligne. */
           discountedBy: nomDuRemiseur(item.discountedById),
           retenuParLesFiltres: !triDesArticlesActif || articleRetenu(item, filtresDArticles),
+          /** Ce billet n'est plus valable : lui-même annulé, ou sa commande entière. */
+          annule: estUnBilletAnnule(item, order),
+          /** Une personne attendue à l'entrée — ni un don, ni une adhésion, ni un paiement. */
+          donneAcces: !(TYPES_SANS_DROIT_D_ENTREE as readonly string[]).includes(item.type),
           /**
            * La somme qu'on doit encore pour ce billet, ou `null`.
            *

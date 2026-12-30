@@ -230,6 +230,28 @@ test.describe.serial("Module Billetterie — contrôle d'accès (validation d'en
     expect(found.movement).toBe('VALIDATED')
   })
 
+  test("exporter les participants depuis l'écran des commandes", async ({ page, goto }) => {
+    const { editionId } = loadState()
+    await goto(`${BASE}/editions/${editionId}/gestion/ticketing/orders?search=${payerLastName}`, {
+      waitUntil: 'hydration',
+    })
+    await expect(page.getByText(payerEmail).first()).toBeVisible({ timeout: 15000 })
+
+    await page.getByRole('button', { name: 'Exporter', exact: true }).click()
+    const telechargement = page.waitForEvent('download')
+    await page.getByRole('menuitem', { name: 'Participants en CSV' }).click()
+    const flux = await (await telechargement).createReadStream()
+    let csv = ''
+    for await (const morceau of flux) csv += morceau.toString()
+
+    // Le filtre de l'écran vaut pour le fichier : l'en-tête, et ce seul participant.
+    const lignes = csv.trim().split('\r\n')
+    expect(lignes).toHaveLength(2)
+    expect(lignes[0]).toContain('"Entrée le"')
+    expect(lignes[1]).toContain(`"${orderItemId}"`)
+    expect(lignes[1]).toContain('"Pass contrôle accès E2E"')
+  })
+
   test('dévalider son entrée via invalidate-entry', async ({ page }) => {
     const { editionId } = loadState()
     if (!orderItemId) throw new Error('orderItemId manquant')
