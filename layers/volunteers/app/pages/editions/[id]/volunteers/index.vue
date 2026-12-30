@@ -460,6 +460,7 @@
         :fuseau="(edition as any)?.timezone ?? null"
       />
     </div>
+    <UiConfirmationDemandee :confirmation="confirmation" />
   </div>
   <div v-else>
     <p>{{ t('edition.loading_details') }}</p>
@@ -1084,7 +1085,18 @@ const applyAsVolunteer = async (formData?: any) => {
     volunteersApplying.value = false
   }
 }
-const withdrawApplication = async () => {
+const confirmation = useConfirmation()
+
+/** Le retrait est définitif : la même confirmation que sur « Mes candidatures ». */
+const withdrawApplication = () =>
+  confirmation.demanderConfirmation({
+    titre: t('volunteers.withdraw'),
+    description: t('volunteers.withdraw_confirm', { edition: editionName.value }),
+    libelleConfirmer: t('volunteers.withdraw'),
+    agir: retirerLaCandidature,
+  })
+
+const retirerLaCandidature = async () => {
   volunteersWithdrawing.value = true
   try {
     await withdrawVolunteerApplication(editionId)

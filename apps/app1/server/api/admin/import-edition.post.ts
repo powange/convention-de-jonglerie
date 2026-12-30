@@ -193,7 +193,8 @@ export const importSchema = z
       hasAfjTokenPayment: z.boolean().optional(),
       hasATM: z.boolean().optional(),
       hasLongShow: z.boolean().optional(),
-      status: z.enum(['PLANNED', 'PUBLISHED', 'OFFLINE', 'CANCELLED']).optional(),
+      // Sans statut, l'édition reste hors ligne : on relit un import avant de le publier.
+      status: z.enum(['PLANNED', 'PUBLISHED', 'OFFLINE', 'CANCELLED']).default('OFFLINE'),
       // Champs bénévoles
       volunteersOpen: z.boolean().optional(),
       volunteersDescription: z.string().nullable().optional(),
@@ -366,7 +367,7 @@ export default wrapApiHandler(
           hasAfjTokenPayment: validatedData.edition.hasAfjTokenPayment ?? false,
           hasATM: validatedData.edition.hasATM ?? false,
           hasLongShow: validatedData.edition.hasLongShow ?? false,
-          status: validatedData.edition.status ?? 'PUBLISHED', // Par défaut PUBLISHED car une édition importée est publiée
+          status: validatedData.edition.status,
           // Pas de creatorId - édition orpheline
         },
       })

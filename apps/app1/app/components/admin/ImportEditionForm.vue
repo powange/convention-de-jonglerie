@@ -46,7 +46,10 @@
           <UFormField :label="$t('admin.import.form.edition_name')">
             <UInput v-model="form.edition.name" class="w-full" />
           </UFormField>
-          <UFormField :label="$t('admin.import.form.status')">
+          <UFormField
+            :label="$t('admin.import.form.status')"
+            :help="$t('admin.import.form.status_help')"
+          >
             <USelect
               v-model="form.edition.status"
               :items="statusItems"

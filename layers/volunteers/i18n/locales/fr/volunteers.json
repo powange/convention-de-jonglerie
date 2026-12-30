@@ -661,6 +661,7 @@
     "volunteers_summary": "Résumé des bénévoles",
     "what_you_can_bring_title": "Ce que vous pouvez nous apporter",
     "with_you_on_slot": "Avec vous sur ce créneau : | Avec vous sur ce créneau ({count}) :",
-    "withdraw": "Retirer ma candidature"
+    "withdraw": "Retirer ma candidature",
+    "withdraw_confirm": "Votre candidature pour « {edition} » sera retirée. Il faudra candidater à nouveau."
   }
 }

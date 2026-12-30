@@ -24,6 +24,16 @@ describe('importSchema (import admin d’édition)', () => {
     expect(importSchema.safeParse(validBase()).success).toBe(true)
   })
 
+  it('laisse hors ligne une édition importée sans statut', () => {
+    expect(importSchema.parse(validBase()).edition.status).toBe('OFFLINE')
+  })
+
+  it('respecte le statut donné par le JSON', () => {
+    const payload = validBase()
+    ;(payload.edition as Record<string, unknown>).status = 'PUBLISHED'
+    expect(importSchema.parse(payload).edition.status).toBe('PUBLISHED')
+  })
+
   it('accepte une édition SANS nom : chaîne vide', () => {
     const payload = validBase()
     ;(payload.edition as Record<string, unknown>).name = ''
