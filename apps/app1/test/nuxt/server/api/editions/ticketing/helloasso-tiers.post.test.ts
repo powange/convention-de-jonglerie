@@ -193,4 +193,28 @@ describe('POST /api/editions/[id]/ticketing/helloasso/tiers — prudence des sup
 
     expect(tx.ticketingOption.deleteMany).not.toHaveBeenCalled()
   })
+
+  it('garde sur un tarif importé les options et les champs saisis à la main', async () => {
+    // Sans quoi un tarif rattaché perdrait ses réglages à la synchronisation suivante.
+    tx.ticketingOption.findMany.mockResolvedValue([
+      { id: 21, name: 'Tee-shirt', helloAssoOptionId: '900' },
+      { id: 22, name: 'Option maison', helloAssoOptionId: null },
+    ])
+    tx.ticketingTierOption.findMany.mockResolvedValue([
+      { id: 1, tierId: 11, optionId: 21 },
+      { id: 2, tierId: 11, optionId: 22 },
+    ])
+    mockRecuperer.mockResolvedValue({
+      tiers: [{ id: 100, name: 'Pass week-end', customFields: [], extraOptionIds: [] }],
+      options: [{ id: 900, name: 'Tee-shirt' }],
+    })
+
+    await handler(evenement)
+
+    // L'option importée, que HelloAsso ne propose plus sur ce tarif, est bien détachée.
+    expect(tx.ticketingTierOption.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [1] } } })
+    expect(tx.ticketingTierCustomFieldAssociation.deleteMany).toHaveBeenCalledWith({
+      where: { tierId: 11, customField: { helloAssoCustomFieldId: { not: null } } },
+    })
+  })
 })
