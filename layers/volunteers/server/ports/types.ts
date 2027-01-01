@@ -288,6 +288,11 @@ export interface MealsPort {
 export interface QuotasPort {
   /** Lève une erreur (402) si accepter un bénévole de plus dépasse le plafond toléré. */
   verifierAjoutBenevole(eventId: number, userId: number): Promise<void>
+  /**
+   * À appeler une fois le bénévole accepté : l'hôte prévient s'il approche du plafond. Ne lève
+   * jamais et ne s'attend pas.
+   */
+  signalerAjoutBenevole(eventId: number, userId: number): void
 }
 
 export interface VolunteerPorts {

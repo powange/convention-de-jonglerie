@@ -106,9 +106,8 @@ describe('Flowvent — alerte de plafond', () => {
     expect(html).not.toContain('<b>Fête</b>')
   })
 
-  it("l'alerte est branchée sur la garde d'ajout", () => {
+  it("l'alerte retient le palier et le plafond", () => {
     const quotas = lire('server/utils/quotas.ts')
-    expect(quotas).toMatch(/signalerSeuil\(eventId, compteur, usage \+ nombre, couverture\)/)
     expect(quotas).toMatch(/doitAlerter\(palier, plafond, deja\[compteur\]\)/)
     // Le plafond est retenu avec le palier : sans lui, un plafond relevé ne se verrait pas.
     expect(quotas).toMatch(/\[compteur\]: \{ palier, plafond \}/)

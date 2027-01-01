@@ -91,6 +91,11 @@ export interface ArtistsMealsPort {
 export interface ArtistsQuotasPort {
   /** Lève une erreur (402) si ajouter une fiche d'artiste dépasse le plafond toléré. */
   verifierAjoutArtiste(eventId: number, userId: number): Promise<void>
+  /**
+   * À appeler une fois la fiche créée : l'hôte prévient s'il approche du plafond. Ne lève jamais et
+   * ne s'attend pas.
+   */
+  signalerAjoutArtiste(eventId: number, userId: number): void
 }
 
 export interface ArtistsPorts {

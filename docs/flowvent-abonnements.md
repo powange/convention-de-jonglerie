@@ -51,11 +51,14 @@ créer un événement, dans la limite de ses événements en cours.
 - **Alerte** à 80 %, puis à la limite : un **courriel** au propriétaire, une fois par palier et par
   compteur d'événement (`signalerSeuil`, texte dans `shared/alerte-quota.ts`, paliers déjà signalés
   dans `Event.alertesQuota`, avec le plafond d'alors : s'il change, les paliers se signalent à
-  nouveau). Pas de courriel sous un plafond de 5
+  nouveau). Le courriel part une fois l'ajout fait (`signalerAjout`, sur l'usage recompté) : un
+  ajout qui échoue n'en envoie pas. Pas de courriel sous un plafond de 5
   (`PLAFOND_MINIMAL_ALERTE`), ni pour le compteur d'événements : le tableau de bord
   affiche « N événements en cours sur M ».
 - **Jauges** sur l'accueil de la gestion (`EditionJaugesFormule`) : orange dès 80 %, rouge à la
   limite (la jauge d'événements reste orange : être plein y est le cas ordinaire).
+- **Ajouts simultanés** : les plafonds des événements et de leur contenu ne sont pas verrouillés ;
+  deux ajouts au même instant peuvent les dépasser d'une unité. C'est accepté.
 - **Tolérance** de 10 % au-delà du plafond, arrondie à l'inférieur (`plafondTolere` : 75 → 82,
   250 → 275 ; un plafond inférieur à 10 n'a pas de marge).
 - Au-delà, l'**ajout** est refusé en **402**, avec un message qui nomme la formule qui relève ce
@@ -160,7 +163,8 @@ on n'annonce pas qu'il existe pour quelqu'un d'autre.
 2. L'aperçu public `GET /api/codes-promo/:code` rend ce que le code accorde et le prix remisé de
    chaque formule et période qu'il couvre. La page barre les prix concernés.
 3. Le paiement (`POST /api/subscription/checkout`, champ `code`) **revérifie tout** : validité,
-   plafond (relu dans la transaction), usage unique, destinataire, formule.
+   plafond, usage unique, destinataire, formule. Plafond et usage unique sont relus dans la
+   transaction, le code étant verrouillé : deux paiements simultanés passent l'un après l'autre.
 
 ### Règles
 

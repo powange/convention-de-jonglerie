@@ -363,6 +363,8 @@ export default wrapApiHandler(
 
     // Si on accepte le bénévole, créer automatiquement ses sélections de repas
     if (target === 'ACCEPTED') {
+      useVolunteerPorts().quotas?.signalerAjoutBenevole(editionId, user.id)
+
       try {
         await useVolunteerPorts().meals.createVolunteerMealSelections(applicationId, editionId)
       } catch (mealError) {

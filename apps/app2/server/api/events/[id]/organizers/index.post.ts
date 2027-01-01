@@ -14,7 +14,7 @@ import {
   exigerDroitsAccordables,
   exigerGestionDesOrganisateurs,
 } from '../../../../utils/organisateurs-evenement'
-import { verifierAjout } from '../../../../utils/quotas'
+import { signalerAjout, verifierAjout } from '../../../../utils/quotas'
 import { invitationRateLimiter } from '../../../../utils/rate-limiter'
 
 import type { CleDroit } from '../../../../../shared/modules-evenement'
@@ -115,6 +115,7 @@ export default defineEventHandler(async (event) => {
     data: { editionId: eventId, organizerId: fiche.id, ...droitsEnBase(droits) },
     select: { id: true },
   })
+  signalerAjout(eventId, 'organisateurs', { userId })
 
   // Prévenu une fois l'ajout fait, et sans jamais l'annuler : un courriel perdu se renvoie.
   if (existant && !invite) {

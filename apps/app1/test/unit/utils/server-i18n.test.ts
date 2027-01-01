@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-import { fusionnerTraductions } from '../../../server/utils/server-i18n'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  clearTranslationsCache,
+  fusionnerTraductions,
+  translateServerSide,
+} from '../../../server/utils/server-i18n'
 
 /**
  * La fusion des fichiers de traduction côté serveur.
@@ -79,5 +87,45 @@ describe('fusionnerTraductions', () => {
 
     const versTexte = fusionnerTraductions({ a: { b: 'sous-arbre' } }, { a: 'texte' })
     expect(versTexte).toEqual({ a: 'texte' })
+  })
+})
+
+/**
+ * Une clé nouvelle n'est d'abord écrite qu'en français. Des locales d'essai plutôt que les vraies :
+ * la clé choisie finirait par être traduite, et le test ne prouverait plus rien.
+ */
+describe('translateServerSide — clé pas encore traduite', () => {
+  let racine = ''
+
+  beforeEach(() => {
+    racine = mkdtempSync(join(tmpdir(), 'locales-'))
+    const ecrire = (langue: string, contenu: unknown) => {
+      mkdirSync(join(racine, 'i18n/locales', langue), { recursive: true })
+      writeFileSync(join(racine, 'i18n/locales', langue, 'a.json'), JSON.stringify(contenu))
+    }
+    ecrire('fr', { ancienne: 'Bonjour {nom}', nouvelle: 'Retirée par {nom}' })
+    ecrire('en', { ancienne: 'Hello {nom}' })
+    vi.spyOn(process, 'cwd').mockReturnValue(racine)
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    clearTranslationsCache()
+  })
+
+  afterEach(() => {
+    clearTranslationsCache()
+    vi.restoreAllMocks()
+    rmSync(racine, { recursive: true, force: true })
+  })
+
+  it('rend le texte français plutôt que le nom de la clé', () => {
+    expect(translateServerSide('nouvelle', { nom: 'Alex' }, 'en')).toBe('Retirée par Alex')
+  })
+
+  it('garde la langue demandée quand la traduction existe', () => {
+    expect(translateServerSide('ancienne', { nom: 'Alex' }, 'en')).toBe('Hello Alex')
+  })
+
+  it('rend la clé quand elle n’existe nulle part', () => {
+    expect(translateServerSide('inconnue', {}, 'en')).toBe('inconnue')
   })
 })

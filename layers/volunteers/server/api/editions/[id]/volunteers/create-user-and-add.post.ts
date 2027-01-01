@@ -111,6 +111,7 @@ export default wrapApiHandler(
         status: true,
       },
     })
+    useVolunteerPorts().quotas?.signalerAjoutBenevole(editionId, user.id)
 
     // Créer automatiquement les sélections de repas
     try {

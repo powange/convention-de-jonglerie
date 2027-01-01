@@ -108,7 +108,14 @@ export default defineEventHandler(async (event) => {
 
   const subscription = await prisma.$transaction(async (tx) => {
     if (applique && nouvelleUtilisation) {
-      // Le plafond se revérifie DANS la transaction : deux paiements simultanés ne le dépassent pas.
+      // Le code est verrouillé EN PREMIER : les paiements qui l'emploient passent l'un après l'autre,
+      // et les relectures qui suivent voient ce que le précédent a écrit.
+      await tx.$queryRaw`SELECT id FROM PromoCode WHERE id = ${applique.id} FOR UPDATE`
+      const deja = await tx.promoCodeRedemption.findUnique({
+        where: { promoCodeId_userId: { promoCodeId: applique.id, userId } },
+        select: { id: true },
+      })
+      if (deja) throw createError({ status: 400, message: 'Vous avez déjà utilisé ce code' })
       if (applique.maxRedemptions !== null) {
         const utilisations = await tx.promoCodeRedemption.count({
           where: { promoCodeId: applique.id },
