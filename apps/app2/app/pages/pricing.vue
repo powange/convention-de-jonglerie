@@ -207,6 +207,24 @@
             disabled
             :label="subActive ? 'Après votre abonnement' : 'Votre formule actuelle'"
           />
+          <p v-if="subActive && tropPetite(f.cle)" class="text-xs text-muted">
+            {{ tropPetite(f.cle) }} : au retour à cette formule, la gestion passerait en lecture
+            seule.
+          </p>
+        </template>
+        <!-- Trop petite pour les événements en cours : le serveur la refuserait, on dit pourquoi. -->
+        <template v-else-if="!estFormuleDuCompte(f.cle) && tropPetite(f.cle)">
+          <UButton
+            block
+            size="lg"
+            color="neutral"
+            variant="subtle"
+            disabled
+            label="Trop petite pour vous"
+          />
+          <p class="text-xs text-muted">
+            {{ tropPetite(f.cle) }}. Archivez vos événements passés pour les retirer du compte.
+          </p>
         </template>
         <UButton
           v-else
@@ -308,7 +326,7 @@
  * l'événement. Tous les modules sont compris partout. Décisions et maquette : rapport « Tarifs de
  * Flowvent », version 2 (26/11/2026). La grille vit dans shared/formules.ts.
  */
-import type { CleFormulePayante, Compteur, Periode } from '#shared/formules'
+import type { CleFormule, CleFormulePayante, Compteur, Periode } from '#shared/formules'
 
 import { couvre, normaliserCode } from '#shared/codes-promo'
 import {
@@ -320,6 +338,7 @@ import {
   formule,
   formulePourTaille,
   libellePlafond,
+  phraseDepassement,
   prixMensuel,
 } from '#shared/formules'
 
@@ -337,10 +356,15 @@ const { loggedIn } = useUserSession()
 // On n'interroge l'API (protégée) que si l'utilisateur est connecté.
 const { data: subData, refresh } = await useFetch('/api/subscription/status', {
   immediate: loggedIn.value,
-  default: () => ({ active: false, subscription: null }),
+  default: () => ({ active: false, subscription: null, depassements: {} }),
 })
 const subActive = computed(() => !!subData.value?.active)
 const abonnement = computed(() => subData.value?.subscription ?? null)
+
+/** Ce qui ne tient pas dans cette formule, en clair ; vide si tout tient. */
+function tropPetite(cle: CleFormule): string {
+  return (subData.value?.depassements?.[cle] ?? []).map(phraseDepassement).join(' ; ')
+}
 
 const periode = ref<Periode>(abonnement.value?.plan === 'monthly' ? 'monthly' : 'annual')
 
@@ -410,7 +434,7 @@ const FAQ = [
   {
     label: 'Que se passe-t-il si je dépasse ma formule ?',
     content:
-      'Pour les limites de 10 et plus, une marge de 10 % vous laisse finir sereinement ; les plus petites n’en ont pas. Ensuite, les nouveaux ajouts demandent la formule supérieure. Rien de ce qui existe n’est retiré ni bloqué : vous continuez à planifier, nourrir et payer tout le monde.',
+      'Pour les limites de 10 et plus, une marge de 10 % vous laisse finir sereinement ; les plus petites n’en ont pas. Ensuite, les nouveaux ajouts demandent la formule supérieure. Tant que votre abonnement court, rien de ce qui existe n’est retiré ni bloqué : vous continuez à planifier, nourrir et payer tout le monde.',
   },
   {
     label: 'Les candidats comptent-ils ?',
@@ -425,7 +449,12 @@ const FAQ = [
   {
     label: 'Et si mon abonnement s’arrête ?',
     content:
-      'Vous revenez à la formule gratuite. Rien n’est supprimé ; si vous avez plus d’événements en cours qu’elle n’en comprend, leur gestion passe en lecture seule jusqu’à ce que vous en archiviez.',
+      'Vous revenez à la formule gratuite, et rien n’est supprimé. Si vos événements dépassent ses limites, leur gestion passe en lecture seule jusqu’à ce que vous repreniez une formule à leur taille. Jamais en plein événement : de 2 jours avant le début à 7 jours après la fin, tout reste ouvert.',
+  },
+  {
+    label: 'Puis-je passer à une formule plus petite ?',
+    content:
+      'Oui, si vos événements en cours tiennent dans ses limites. Sinon, archivez d’abord ceux qui sont passés : ils ne comptent plus.',
   },
   {
     label: 'Mes co-organisateurs doivent-ils s’abonner ?',

@@ -121,6 +121,51 @@ describe('Flowvent — formules à la taille', () => {
     expect(f.formuleQuiReleve('grand', 'organisateurs')).toBeNull()
   })
 
+  it('dit ce qui ne tient pas dans une formule', () => {
+    const plafonds = (cle: string) => f.formule(cle).plafonds
+    const grand = { nom: 'Balles', benevoles: 250, artistes: 30, organisateurs: 8 }
+    expect(f.depassementsDe(plafonds('festival'), [grand])).toEqual([])
+    expect(f.depassementsDe(plafonds('association'), [grand])).toEqual([
+      { compteur: 'benevoles', nom: 'Balles', usage: 250, plafond: 75 },
+    ])
+    // Dans la marge de 10 % : ça tient encore. Au-delà, non.
+    expect(f.depassementsDe(plafonds('association'), [{ ...grand, benevoles: 82 }])).toEqual([])
+    expect(f.depassementsDe(plafonds('association'), [{ ...grand, benevoles: 83 }])).toHaveLength(1)
+    // Le nombre d'événements compte aussi, et l'illimité ne dépasse jamais.
+    const petit = { nom: 'Petit', benevoles: 1, artistes: 0, organisateurs: 900 }
+    expect(f.depassementsDe(plafonds('grand'), [petit])).toEqual([])
+    expect(
+      f.depassementsDe(plafonds('decouverte'), [
+        { ...petit, organisateurs: 0 },
+        { ...petit, organisateurs: 0 },
+      ])
+    ).toEqual([{ compteur: 'evenements', nom: null, usage: 2, plafond: 1 }])
+  })
+
+  it('l’écrit en clair', () => {
+    expect(
+      f.phraseDepassement({ compteur: 'benevoles', nom: 'Balles', usage: 250, plafond: 75 })
+    ).toBe('« Balles » : 250 bénévoles acceptés pour 75 au plus')
+    expect(f.phraseDepassement({ compteur: 'evenements', nom: null, usage: 3, plafond: 1 })).toBe(
+      '3 événements en cours pour 1 au plus'
+    )
+  })
+
+  it('laisse la trêve de 2 jours avant le début à 7 jours après la fin', () => {
+    const debut = new Date('2027-07-10T10:00:00Z')
+    const fin = new Date('2027-07-14T18:00:00Z')
+    const le = (d: string) => f.pendantLEvenement(debut, fin, new Date(d))
+    expect(le('2027-07-08T09:59:00Z')).toBe(false)
+    expect(le('2027-07-08T10:01:00Z')).toBe(true)
+    expect(le('2027-07-12T00:00:00Z')).toBe(true)
+    expect(le('2027-07-21T17:59:00Z')).toBe(true)
+    expect(le('2027-07-21T18:01:00Z')).toBe(false)
+    // Sans fin : un jour. Sans début : aucune trêve.
+    expect(f.pendantLEvenement(debut, null, new Date('2027-07-18T09:00:00Z'))).toBe(true)
+    expect(f.pendantLEvenement(debut, null, new Date('2027-07-18T11:00:00Z'))).toBe(false)
+    expect(f.pendantLEvenement(null, fin, new Date('2027-07-12T00:00:00Z'))).toBe(false)
+  })
+
   it('calcule la fin d’une période facturée', () => {
     const debut = new Date('2026-11-27T10:00:00Z')
     expect(f.finDePeriode(debut, 'monthly').toISOString()).toBe('2026-12-27T10:00:00.000Z')
@@ -136,6 +181,25 @@ describe('Flowvent — formules à la taille', () => {
     // Sans lui, `useEvent()` lève : toute LECTURE d'un événement archivé serait refusée.
     expect(lire('nuxt.config.ts')).toMatch(/asyncContext:\s*true/)
     expect(lire('server/utils/droits-evenement.ts')).toMatch(/useEvent\(\)\.method/)
+  })
+
+  it('refuser une formule trop petite et fermer un dépassement sont branchés', () => {
+    const paiement = lire('server/api/subscription/checkout.post.ts')
+    // Garder sa formule reste possible ; toute autre est vérifiée, avant la moindre écriture.
+    expect(paiement).toMatch(/if \(!memeFormule\) await verifierFormuleChoisie\(userId, formule\)/)
+    expect(paiement.indexOf('await verifierFormuleChoisie(')).toBeLessThan(
+      paiement.indexOf('prisma.$transaction')
+    )
+    // La trêve se lit avant les deux causes liées à la formule, après l'archivage.
+    const droits = lire('server/utils/droits-evenement.ts')
+    const ordre = [
+      "return 'archive'",
+      'if (pendantLEvenement(',
+      "return 'surnombre'",
+      "? 'depassement'",
+    ].map((x) => droits.indexOf(x))
+    expect(ordre).not.toContain(-1)
+    expect(ordre).toEqual([...ordre].sort((a, b) => a - b))
   })
 
   it('les quatre points de contrôle des plafonds sont branchés', () => {

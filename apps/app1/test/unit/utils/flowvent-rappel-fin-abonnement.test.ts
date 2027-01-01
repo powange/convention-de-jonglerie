@@ -23,6 +23,7 @@ const base = {
   fin: new Date('2026-12-12T10:00:00Z'),
   code: null,
   advantageEndsAt: null,
+  depassements: [],
   lienTarifs: 'https://flowvent.org/pricing',
 }
 
@@ -50,9 +51,20 @@ describe('Flowvent — rappel de fin d’abonnement', () => {
     expect(text).toContain('Bonjour Camille,')
     expect(text).toContain('Votre formule Festival annuel prend fin le 12 décembre 2026.')
     expect(text).toContain('formule gratuite Découverte')
-    expect(text).toContain('lecture seule')
+    // Tout tient dans la gratuite : pas de menace inutile.
+    expect(text).not.toContain('lecture seule')
     expect(text).toContain('https://flowvent.org/pricing')
     expect(html).toContain('href="https://flowvent.org/pricing"')
+  })
+
+  it('prévient de la lecture seule quand un événement dépasse la formule gratuite', () => {
+    const { text } = r.contenuRappel({
+      ...base,
+      depassements: ['« Balles » : 250 bénévoles acceptés pour 15 au plus'],
+    })
+    expect(text).toContain('« Balles » : 250 bénévoles acceptés pour 15 au plus')
+    expect(text).toContain('lecture seule')
+    expect(text).toContain("Rien n'est supprimé")
   })
 
   it('parle de la période offerte pour une gratuité', () => {

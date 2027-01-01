@@ -1,8 +1,9 @@
-import { formule } from '../../shared/formules'
+import { FORMULE_GRATUITE, formule, phraseDepassement } from '../../shared/formules'
 import { gabaritCourriel } from '../../shared/gabarit-courriel'
 import { contenuRappel, doitRappeler, JOURS_AVANT_RAPPEL } from '../../shared/rappel-fin-abonnement'
 import { getSiteUrl, sendEmail } from '../utils/emailService'
 import prisma from '../utils/prisma'
+import { depassementsPour } from '../utils/quotas'
 
 /**
  * Tâche planifiée : prévient par courriel, 15 jours avant, la fin d'un abonnement Flowvent — et
@@ -33,12 +34,15 @@ export default defineTask({
       if (!doitRappeler(abonnement, maintenant)) continue
       // Le prénom est facultatif en base ; le pseudo, unique, ne manque jamais.
       const nom = abonnement.user.prenom?.trim() || abonnement.user.pseudo
+      // Ce qui ne tiendrait pas dans la formule gratuite : la gestion passerait en lecture seule.
+      const trop = (await depassementsPour(abonnement.userId, [FORMULE_GRATUITE]))[FORMULE_GRATUITE]
       const { subject, text, phrases } = contenuRappel({
         nom,
         formule: `${formule(abonnement.formule)?.libelle ?? 'Flowvent'} ${abonnement.plan === 'annual' ? 'annuel' : 'mensuel'}`,
         fin: abonnement.currentPeriodEnd,
         code: abonnement.promoCode,
         advantageEndsAt: abonnement.advantageEndsAt,
+        depassements: (trop ?? []).map(phraseDepassement),
         lienTarifs,
       })
       const html = gabaritCourriel({

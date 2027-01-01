@@ -10,18 +10,21 @@
  * - `organisateurs` : les co-organisateurs de l'événement, invitations en attente comprises (le
  *   propriétaire n'en est pas un).
  *
- * Un plafond ne retire et ne bloque jamais ce qui existe : il refuse seulement un AJOUT au-delà de
- * la marge tolérée. Un administrateur global n'est pas soumis aux quotas.
+ * Un plafond ne retire jamais ce qui existe : il refuse un AJOUT au-delà de la marge tolérée. Il
+ * interdit aussi de CHOISIR une formule trop petite (`verifierFormuleChoisie`), et la gestion d'un
+ * événement qui dépasse après une fin d'abonnement passe en lecture seule (droits-evenement.ts). Un administrateur global n'est pas soumis aux quotas.
  */
 import { createError } from 'h3'
 
 import { contenuAlerte, doitAlerter, palierAlerte } from '../../shared/alerte-quota'
 import {
   COMPTEURS,
+  depassementsDe,
   etatQuota,
   formule,
   formuleQuiReleve,
   peutAjouter,
+  phraseDepassement,
   plafondTolere,
 } from '../../shared/formules'
 import { gabaritCourriel } from '../../shared/gabarit-courriel'
@@ -32,7 +35,13 @@ import { couvertureDe, couvertureDuCompte, selectionCouverture } from './subscri
 
 import type { Couverture } from './subscription'
 import type { AlerteSignalee } from '../../shared/alerte-quota'
-import type { Compteur, EtatQuota } from '../../shared/formules'
+import type {
+  CleFormule,
+  Compteur,
+  Depassement,
+  EtatQuota,
+  TailleEvenement,
+} from '../../shared/formules'
 
 export type CompteurParEvenement = Exclude<Compteur, 'evenements'>
 
@@ -206,6 +215,69 @@ export async function evenementsEnSurnombre(ownerId: number, couverture: Couvert
   const tolere = plafondTolere(couverture.plafonds.evenements)
   if (tolere === null) return false
   return (await evenementsEnCours(ownerId)) > tolere
+}
+
+const COMPTEURS_PAR_EVENEMENT = ['benevoles', 'artistes', 'organisateurs'] as const
+
+/** L'événement dépasse-t-il, marge comprise, un des plafonds par événement de cette couverture ? */
+export async function evenementDepasse(eventId: number, couverture: Couverture): Promise<boolean> {
+  const depasse = await Promise.all(
+    COMPTEURS_PAR_EVENEMENT.map(async (compteur) => {
+      const tolere = plafondTolere(couverture.plafonds[compteur])
+      return tolere !== null && (await usageDeLEvenement(eventId, compteur)) > tolere
+    })
+  )
+  return depasse.includes(true)
+}
+
+/** La taille de chacun des événements en cours d'un propriétaire. */
+export async function taillesDesEvenements(ownerId: number): Promise<TailleEvenement[]> {
+  const evenements = await prisma.event.findMany({
+    where: { ownerId, archivedAt: null },
+    orderBy: { id: 'asc' },
+    select: {
+      name: true,
+      _count: {
+        select: {
+          volunteerApplications: { where: { status: 'ACCEPTED' } },
+          artists: true,
+          editionOrganizers: true,
+        },
+      },
+    },
+  })
+  return evenements.map((e) => ({
+    nom: e.name,
+    benevoles: e._count.volunteerApplications,
+    artistes: e._count.artists,
+    organisateurs: e._count.editionOrganizers,
+  }))
+}
+
+/** Ce qui empêche ce compte de tenir dans cette formule. Un administrateur n'a pas de plafond. */
+export async function depassementsPour(
+  ownerId: number,
+  cles: readonly CleFormule[]
+): Promise<Partial<Record<CleFormule, Depassement[]>>> {
+  if (await estAdministrateur(ownerId)) return {}
+  const tailles = await taillesDesEvenements(ownerId)
+  return Object.fromEntries(
+    cles
+      .map((cle) => [cle, depassementsDe(formule(cle)!.plafonds, tailles)] as const)
+      .filter(([, trop]) => trop.length > 0)
+  )
+}
+
+/** Garde de SOUSCRIPTION : lève une 409 si la formule choisie est trop petite pour ce compte. */
+export async function verifierFormuleChoisie(ownerId: number, cle: CleFormule): Promise<void> {
+  const trop = (await depassementsPour(ownerId, [cle]))[cle]
+  if (!trop) return
+  throw createError({
+    status: 409,
+    message: `La formule ${formule(cle)!.libelle} est trop petite pour vos événements en cours. ${trop
+      .map(phraseDepassement)
+      .join(' ; ')}.`,
+  })
 }
 
 export interface EtatDesQuotas {
