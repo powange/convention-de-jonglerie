@@ -116,7 +116,13 @@ export function translateServerSide(
   const translations = loadTranslations(lang)
 
   // Naviguer dans l'objet avec la notation pointée
-  const value = getNestedValue(translations, key)
+  let value = getNestedValue(translations, key)
+
+  // Une clé nouvelle n'existe d'abord qu'en français : ce texte vaut mieux que le nom de la clé
+  // dans un courriel ou une notification.
+  if (typeof value !== 'string' && lang !== 'fr') {
+    value = getNestedValue(loadTranslations('fr'), key)
+  }
 
   if (typeof value !== 'string') {
     console.warn(`[Server i18n] Clé manquante: ${key} (lang: ${lang})`)

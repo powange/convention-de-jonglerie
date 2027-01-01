@@ -203,10 +203,11 @@ describe('Flowvent — formules à la taille', () => {
   })
 
   it('les quatre points de contrôle des plafonds sont branchés', () => {
-    // Un util écrit et testé mais jamais appelé ne limite rien : on vérifie chaque appel.
+    // Un util écrit et testé mais jamais appelé ne limite rien : on vérifie chaque appel. L'alerte,
+    // elle, part une fois l'ajout fait.
     expect(lire('server/api/events/index.post.ts')).toMatch(/verifierNouvelEvenement\(/)
     expect(lire('server/api/events/[id]/organizers/index.post.ts')).toMatch(
-      /verifierAjout\(eventId, 'organisateurs'/
+      /verifierAjout\(eventId, 'organisateurs'[\s\S]*editionOrganizer\.create\([\s\S]*signalerAjout\(eventId, 'organisateurs'/
     )
     expect(lire('server/volunteers/ports/registry.ts')).toMatch(
       /verifierAjout\(eventId, 'benevoles'/
@@ -220,7 +221,9 @@ describe('Flowvent — formules à la taille', () => {
       'create-user-and-add.post.ts',
       'applications/[applicationId].patch.ts',
     ]) {
-      expect(benevoles(c), c).toMatch(/quotas\?\.verifierAjoutBenevole\(/)
+      expect(benevoles(c), c).toMatch(
+        /quotas\?\.verifierAjoutBenevole\([\s\S]*Application\.(create|update)\([\s\S]*quotas\?\.signalerAjoutBenevole\(/
+      )
     }
     const artistes = (c: string) =>
       readFileSync(resolve(layers, 'artists/server/api/editions/[id]', c), 'utf8')
@@ -228,7 +231,9 @@ describe('Flowvent — formules à la taille', () => {
       'artists/index.post.ts',
       'shows-call/[showCallId]/applications/[applicationId]/import-performer.post.ts',
     ]) {
-      expect(artistes(c), c).toMatch(/quotas\?\.verifierAjoutArtiste\(/)
+      expect(artistes(c), c).toMatch(
+        /quotas\?\.verifierAjoutArtiste\([\s\S]*editionArtist\.create\([\s\S]*quotas\?\.signalerAjoutArtiste\(/
+      )
     }
   })
 })

@@ -211,6 +211,7 @@ export default wrapApiHandler(
         include: userInclude,
       })
       artistCreated = true
+      useArtistsPorts().quotas?.signalerAjoutArtiste(editionId, user.id)
       artistDataApplied = applyApplicationData
     } else if (applyApplicationData) {
       // Artiste existant : mettre à jour accommodationAutonomous et append les notes

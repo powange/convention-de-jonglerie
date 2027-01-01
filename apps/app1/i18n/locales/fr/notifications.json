@@ -284,6 +284,11 @@
           "action": "Voir mes créneaux",
           "message": "L'échange de créneau proposé sur {editionName} n'a pas abouti.",
           "title": "Échange de créneau refusé"
+        },
+        "cancelled": {
+          "action": "Voir mes créneaux",
+          "message": "{name} a retiré sa proposition d'échange de créneau sur {editionName}.",
+          "title": "Proposition d'échange retirée"
         }
       }
     },

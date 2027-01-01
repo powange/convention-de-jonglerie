@@ -49,7 +49,12 @@ const doublures = {
   modules: {
     'nitropack/runtime': { useEvent: () => ({ method: methode }) },
     'evenement-public': { idDepuisLaRoute: async () => 3 },
-    quotas: { verifierAjout: vi.fn(), evenementsEnSurnombre: vi.fn(), etatDesQuotas: vi.fn() },
+    quotas: {
+      verifierAjout: vi.fn(),
+      signalerAjout: vi.fn(),
+      evenementsEnSurnombre: vi.fn(),
+      etatDesQuotas: vi.fn(),
+    },
     subscription: { selectionCouverture: {}, couvertureDe: vi.fn() },
     invitation: {
       selectionActivation: {},

@@ -108,6 +108,13 @@ const ECHANGES = {
       `L'échange de créneau proposé sur ${p.editionName} n'a pas abouti.`,
     action: 'Voir mes créneaux',
   },
+  CANCELLED: {
+    type: 'INFO',
+    titre: "Proposition d'échange retirée",
+    message: (p: ParamsEchange) =>
+      `${p.otherName} a retiré sa proposition d'échange de créneau sur ${p.editionName}.`,
+    action: 'Voir mes créneaux',
+  },
 } as const
 
 interface ParamsEchange {
@@ -312,7 +319,7 @@ export const NotificationHelpers = {
 
   async volunteerSwap(
     userId: number,
-    kind: 'REQUESTED' | 'PEER_ACCEPTED' | 'DECIDED' | 'REFUSED',
+    kind: 'REQUESTED' | 'PEER_ACCEPTED' | 'DECIDED' | 'REFUSED' | 'CANCELLED',
     params: ParamsEchange
   ) {
     const e = ECHANGES[kind]

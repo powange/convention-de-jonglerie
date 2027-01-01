@@ -264,6 +264,7 @@ export default wrapApiHandler(
         shows: true,
       },
     })
+    useArtistsPorts().quotas?.signalerAjoutArtiste(editionId, user.id)
 
     return createSuccessResponse({ artist })
   },

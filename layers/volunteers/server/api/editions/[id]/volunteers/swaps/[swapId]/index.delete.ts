@@ -3,7 +3,9 @@ import { exigerPlanningPublie } from '../../../../../../utils/planning-publie'
 
 import { wrapApiHandler } from '#server/utils/api-helpers'
 import { requireAuth } from '#server/utils/auth-utils'
+import { NotificationHelpers, safeNotify } from '#server/utils/notification-service'
 import { validateEditionId } from '#server/utils/validation-helpers'
+import { useVolunteerPorts } from '#server/volunteers/ports/registry'
 
 /**
  * DELETE .../swaps/:swapId — le demandeur retire sa demande.
@@ -25,7 +27,7 @@ export default wrapApiHandler(
 
     const demande = await prisma.volunteerSwapRequest.findFirst({
       where: { id: swapId, eventId: editionId },
-      select: { id: true, requesterId: true, status: true },
+      select: { id: true, requesterId: true, targetId: true, status: true },
     })
     if (!demande) throw createError({ status: 404, message: 'Demande introuvable' })
     if (demande.requesterId !== user.id) {
@@ -39,6 +41,17 @@ export default wrapApiHandler(
       where: { id: demande.id },
       data: { status: 'CANCELLED' },
     })
+
+    // La personne sollicitée a été prévenue de la demande : elle l'est aussi de son retrait.
+    await safeNotify(async () => {
+      const nom = await useVolunteerPorts().eventScope.getDisplayName(editionId)
+      await NotificationHelpers.volunteerSwap(demande.targetId, 'CANCELLED', {
+        editionId,
+        editionName: nom || `Édition #${editionId}`,
+        swapId: demande.id,
+        otherName: user.pseudo,
+      })
+    }, 'volunteer swap cancelled')
 
     return createSuccessResponse({ status: 'CANCELLED' })
   },

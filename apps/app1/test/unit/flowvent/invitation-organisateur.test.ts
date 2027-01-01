@@ -43,7 +43,7 @@ const doublures = {
       sanitizeString: (s: string) => s.trim(),
     },
     'utils/notification-service': { NotificationService: { create: notifier } },
-    'utils/quotas': { verifierAjout: vi.fn() },
+    'utils/quotas': { verifierAjout: vi.fn(), signalerAjout: vi.fn() },
     'utils/rate-limiter': { invitationRateLimiter: limiteur },
     'utils/organisateurs-evenement': {
       exigerDroitsAccordables: vi.fn(),

@@ -1307,15 +1307,15 @@ export const NotificationHelpers = {
    * indépendante de chaque rappel via la table Notification existante.
    */
   /**
-   * Échange de créneaux entre bénévoles : les quatre moments où quelqu'un doit être prévenu.
+   * Échange de créneaux entre bénévoles : les cinq moments où quelqu'un doit être prévenu.
    *
-   * Un seul helper plutôt que quatre : même destinataire potentiel, même entité, mêmes paramètres.
+   * Un seul helper plutôt que cinq : même destinataire potentiel, même entité, mêmes paramètres.
    * Ce qui change est le palier — et c'est lui qui porte le `notificationType`, donc la
    * déduplication et les préférences.
    */
   async volunteerSwap(
     userId: number,
-    kind: 'REQUESTED' | 'PEER_ACCEPTED' | 'DECIDED' | 'REFUSED',
+    kind: 'REQUESTED' | 'PEER_ACCEPTED' | 'DECIDED' | 'REFUSED' | 'CANCELLED',
     params: {
       editionId: number
       editionName: string

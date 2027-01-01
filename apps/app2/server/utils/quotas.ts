@@ -99,6 +99,9 @@ export function messageDeRefus(compteur: Compteur, couverture: Couverture): stri
 /**
  * Garde d'AJOUT par événement : lève une 402 si ajouter `nombre` éléments dépasse la marge tolérée
  * par la formule du propriétaire. `userId` : la personne qui agit (un administrateur passe outre).
+ *
+ * Deux ajouts simultanés peuvent dépasser la marge d'une unité : c'est accepté, le plafond n'étant
+ * pas une règle comptable. Une fois l'ajout fait, appeler `signalerAjout`.
  */
 export async function verifierAjout(
   eventId: number,
@@ -114,11 +117,24 @@ export async function verifierAjout(
   if (!peutAjouter(usage, plafond, nombre)) {
     throw createError({ status: 402, message: messageDeRefus(compteur, couverture) })
   }
-  // L'ajout passe : prévenir le propriétaire s'il franchit 80 % ou la limite. Sans attendre, et
-  // sans jamais faire échouer l'ajout.
-  signalerSeuil(eventId, compteur, usage + nombre, couverture).catch((e) =>
-    console.error('[quotas] alerte de plafond non envoyée :', e)
-  )
+}
+
+/**
+ * À appeler APRÈS un ajout réussi : prévient le propriétaire si l'événement franchit 80 % ou la
+ * limite de sa formule. L'usage est recompté, car la garde passe avant l'ajout, qui peut encore
+ * échouer. Sans attendre, et sans jamais faire échouer l'ajout.
+ */
+export function signalerAjout(
+  eventId: number,
+  compteur: CompteurParEvenement,
+  options: { userId?: number } = {}
+): void {
+  void (async () => {
+    if (await estAdministrateur(options.userId)) return
+    const { couverture } = await proprietaireEtCouverture(eventId)
+    if (couverture.plafonds[compteur] === null) return
+    await signalerSeuil(eventId, compteur, await usageDeLEvenement(eventId, compteur), couverture)
+  })().catch((e) => console.error('[quotas] alerte de plafond non envoyée :', e))
 }
 
 const LIBELLES_ALERTE: Record<CompteurParEvenement, string> = {
