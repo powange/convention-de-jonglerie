@@ -13,7 +13,9 @@
  *   conventions réelles d'app1 comptent jusqu'à 35 artistes et 21 organisateurs, et préparer une
  *   édition ne doit pas obliger à archiver la précédente ;
  * - à la limite : alerte à 80 %, tolérance de 10 % au-delà, puis les AJOUTS sont refusés. Rien de
- *   ce qui existe n'est jamais retiré.
+ *   ce qui existe n'est jamais retiré ;
+ * - une formule trop petite pour ses événements en cours ne se choisit pas ; et si l'abonnement
+ *   s'arrête, un événement qui dépasse passe en lecture seule, sauf pendant qu'il a lieu (27/12/2026).
  *
  * ⚠️ Ce fichier se suffit à lui-même (aucun import de valeur) : un test d'app1 le transpile et
  * l'exécute tel quel (cf. apps/app1/test/unit/utils/flowvent-formules.test.ts).
@@ -152,6 +154,68 @@ export function etatQuota(usage: number, plafond: number | null): EtatQuota {
 export function peutAjouter(usage: number, plafond: number | null, nombre = 1): boolean {
   const tolere = plafondTolere(plafond)
   return tolere === null || usage + nombre <= tolere
+}
+
+/** La taille d'un événement en cours, telle que la comptent les plafonds. */
+export type TailleEvenement = { nom: string } & Record<Exclude<Compteur, 'evenements'>, number>
+
+export interface Depassement {
+  compteur: Compteur
+  /** L'événement en cause ; `null` pour le nombre d'événements en cours. */
+  nom: string | null
+  usage: number
+  plafond: number
+}
+
+/**
+ * Ce qui, parmi les événements EN COURS d'un compte, ne tient pas dans ces plafonds — marge tolérée
+ * comprise. Vide : tout tient.
+ */
+export function depassementsDe(plafonds: Plafonds, evenements: TailleEvenement[]): Depassement[] {
+  const trop: Depassement[] = []
+  const comparer = (compteur: Compteur, nom: string | null, usage: number) => {
+    const plafond = plafonds[compteur]
+    const tolere = plafondTolere(plafond)
+    if (plafond !== null && tolere !== null && usage > tolere)
+      trop.push({ compteur, nom, usage, plafond })
+  }
+  comparer('evenements', null, evenements.length)
+  for (const e of evenements) {
+    comparer('benevoles', e.nom, e.benevoles)
+    comparer('artistes', e.nom, e.artistes)
+    comparer('organisateurs', e.nom, e.organisateurs)
+  }
+  return trop
+}
+
+/** « Festival des Balles » : 250 bénévoles acceptés pour 75 au plus. */
+export function phraseDepassement(d: Depassement): string {
+  const quoi = COMPTEURS.find((c) => c.cle === d.compteur)!.libelle.toLowerCase()
+  const compte = `${d.usage.toLocaleString('fr-FR')} ${quoi} pour ${d.plafond.toLocaleString('fr-FR')} au plus`
+  return d.nom === null ? compte : `« ${d.nom} » : ${compte}`
+}
+
+/** La trêve autour d'un événement : de 2 jours avant son début à 7 jours après sa fin. */
+export const TREVE_JOURS_AVANT = 2
+export const TREVE_JOURS_APRES = 7
+
+/**
+ * L'événement a-t-il lieu, à la trêve près ? Une fin d'abonnement ne bloque alors rien : on ne
+ * verrouille pas une équipe en plein festival. Sans date de début, pas de trêve ; sans date de fin,
+ * l'événement dure un jour.
+ */
+export function pendantLEvenement(
+  debut: Date | null,
+  fin: Date | null,
+  maintenant: Date = new Date()
+): boolean {
+  if (!debut) return false
+  const jour = 24 * 60 * 60 * 1000
+  const terme = fin ?? new Date(debut.getTime() + jour)
+  return (
+    maintenant.getTime() >= debut.getTime() - TREVE_JOURS_AVANT * jour &&
+    maintenant.getTime() <= terme.getTime() + TREVE_JOURS_APRES * jour
+  )
 }
 
 /** La plus petite formule PAYANTE dont les plafonds couvrent ce besoin ; `null` : sur devis. */

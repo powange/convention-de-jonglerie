@@ -12,6 +12,7 @@ import {
 import { finDePeriode, formule as definitionFormule } from '../../../shared/formules'
 import { chargerCode, codeRepris, refusPourLeCompte } from '../../utils/codes-promo'
 import prisma from '../../utils/prisma'
+import { verifierFormuleChoisie } from '../../utils/quotas'
 import {
   SUBSCRIPTION_FORMULES,
   SUBSCRIPTION_PLANS,
@@ -29,6 +30,9 @@ import type { PromoCode } from '#server/types/prisma'
  * Sans code saisi, le paiement reprend d'office celui de l'abonnement en cours s'il vaut encore pour
  * la nouvelle formule, ou un code « à vie » déjà utilisé (server/utils/codes-promo.ts). Un seul code
  * par abonnement.
+ *
+ * Une formule trop petite pour ses événements en cours est refusée (décision du 27/12/2026). Garder
+ * la sienne, en la renouvelant ou en changeant de période, reste toujours possible.
  */
 const checkoutSchema = z.object({
   plan: z.enum(SUBSCRIPTION_PLANS),
@@ -50,11 +54,9 @@ export default defineEventHandler(async (event) => {
     where: { userId },
     select: { status: true, currentPeriodEnd: true, formule: true, plan: true },
   })
-  const renouvellement =
-    !!existant &&
-    isSubscriptionActive(existant) &&
-    existant.formule === formule &&
-    existant.plan === plan
+  const memeFormule = !!existant && isSubscriptionActive(existant) && existant.formule === formule
+  if (!memeFormule) await verifierFormuleChoisie(userId, formule)
+  const renouvellement = memeFormule && existant.plan === plan
   const debut = renouvellement ? existant.currentPeriodEnd : new Date()
   const finPremiere = finDePeriode(debut, plan)
   const prix = definitionFormule(formule)!.prix[plan]

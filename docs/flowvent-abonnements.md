@@ -59,7 +59,8 @@ créer un événement, dans la limite de ses événements en cours.
 - **Tolérance** de 10 % au-delà du plafond, arrondie à l'inférieur (`plafondTolere` : 75 → 82,
   250 → 275 ; un plafond inférieur à 10 n'a pas de marge).
 - Au-delà, l'**ajout** est refusé en **402**, avec un message qui nomme la formule qui relève ce
-  plafond (`formuleQuiReleve`). Rien de ce qui existe n'est jamais retiré ni bloqué.
+  plafond (`formuleQuiReleve`). Tant que l'abonnement court, rien de ce qui existe
+  n'est retiré ni bloqué.
 - Un administrateur global n'est pas soumis aux quotas.
 
 ### Les points de contrôle
@@ -79,18 +80,25 @@ branchés.
 ## Lecture seule
 
 La règle est dans `droitsSurEvenement` (`apps/app2/server/utils/droits-evenement.ts`). La gestion
-d'un événement ne passe en **lecture seule** que dans deux cas, sans jamais rien supprimer :
+d'un événement ne passe en **lecture seule** que dans trois cas, sans jamais rien supprimer :
 
 - l'événement est **archivé** ;
 - son propriétaire a **plus d'événements en cours que sa formule n'en tolère** (fin d'abonnement,
-  descente de formule) : il archive ceux qu'il veut pour reprendre la main (`surnombre`).
+  descente de formule) : il archive ceux qu'il veut pour reprendre la main (`surnombre`) ;
+- l'événement **dépasse**, marge de 10 % comprise, les bénévoles, artistes ou co-organisateurs de la
+  formule de son propriétaire (`depassement`), donc après une fin d'abonnement. Décidé le 27/12/2026 :
+  sinon, un seul mois payé suffisait à toute une édition.
+
+**Trêve** : les deux derniers cas ne jouent pas de 2 jours avant le début de l'événement à 7 jours
+après sa fin (`pendantLEvenement`), pour ne pas bloquer une équipe en plein festival. Sans date de
+début, pas de trêve.
 
 Une lecture reste toujours permise. Pour la distinguer d'une écriture, la règle lit la méthode de la
 requête en cours par le **contexte asynchrone de Nitro** (`nitro.experimental.asyncContext: true`
 dans `nuxt.config.ts`). Hors requête (tâche planifiée), la règle stricte s'applique. Un
 administrateur n'est jamais en lecture seule.
 
-`acces-gestion` et `accueil` rendent `lectureSeule` (`'archive'`, `'surnombre'` ou `null`) et
+`acces-gestion` et `accueil` rendent `lectureSeule` (`'archive'`, `'surnombre'`, `'depassement'` ou `null`) et
 `quotas` (formule et état des quatre compteurs). Le layout `edition-dashboard` affiche le bandeau
 correspondant. Les champs `abonnementActif` et `abonnement` y restent un lot, pour les pages
 ouvertes avant le changement : à retirer ensuite.
@@ -98,6 +106,13 @@ ouvertes avant le changement : à retirer ensuite.
 **Limite connue** : quelques actions du contrôle des entrées (scan, recherche, ajout manuel,
 remboursement) ne vérifient que le droit de voir l'événement, comme dans app1. Elles échappent à la
 lecture seule.
+
+## Choisir une formule plus petite
+
+Une formule trop petite pour les événements **en cours** du compte ne se choisit pas : le paiement
+répond **409** en disant ce qui dépasse (`verifierFormuleChoisie`), et la page tarifs désactive son
+bouton (`depassements` de `/api/subscription/status`). Un événement archivé ne compte pas. Garder sa
+formule, en la renouvelant ou en changeant de période, reste toujours possible.
 
 ## Archivage
 
@@ -194,7 +209,8 @@ la fin de chaque période. Le message (`apps/app2/shared/rappel-fin-abonnement.t
 - la formule et la date de fin ; pour une gratuité, que la période offerte s'achève ;
 - ce que devient le code : acquis s'il est « à vie », encore valable au renouvellement si son
   avantage court au-delà, sinon qu'il prend fin avec la période ;
-- qu'à défaut de renouvellement le compte revient à la formule Découverte, sans rien supprimer.
+- qu'à défaut de renouvellement le compte revient à la formule Découverte, sans rien supprimer, et,
+  si ses événements en dépassent les limites, lesquels et que leur gestion passera en lecture seule.
 
 Un seul rappel par période (`Subscription.endReminderFor`). Un envoi échoué n'est pas retenu : le
 passage du lendemain réessaie. Comme les autres tâches, celle-ci ne tourne qu'en production, ou avec

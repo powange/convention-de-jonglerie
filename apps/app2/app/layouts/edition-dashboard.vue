@@ -71,7 +71,7 @@
       </template>
 
       <template #body>
-        <!-- Lecture seule : événement archivé, ou propriétaire en surnombre d'événements. Les
+        <!-- Lecture seule : événement archivé, ou au-delà de la formule du propriétaire. Les
              données restent consultables ; le serveur refuse les écritures (droits-evenement.ts). -->
         <!-- `shrink-0` : le corps du panneau est une colonne flexible, qui écrasait le bandeau à
              la hauteur de son titre — description et boutons disparaissaient. -->
@@ -123,14 +123,15 @@ const accueilDuLogo = computed(() =>
 const { data: acces } = useFetch<{
   modules: Modules
   droits: Droits & { estProprietaire: boolean }
-  lectureSeule: 'archive' | 'surnombre' | null
+  lectureSeule: 'archive' | 'surnombre' | 'depassement' | null
 }>(() => `/api/events/${refPublique.value}/acces-gestion`, {
   key: `acces-gestion-${refPublique.value}`,
   server: false,
 })
 /**
- * Le bandeau de lecture seule. Deux raisons (droits-evenement.ts) : l'événement est archivé, ou son
- * propriétaire a plus d'événements en cours que sa formule n'en tolère.
+ * Le bandeau de lecture seule. Trois raisons (droits-evenement.ts) : l'événement est archivé, son
+ * propriétaire a plus d'événements en cours que sa formule n'en tolère, ou l'événement lui-même en
+ * dépasse les limites.
  */
 const bandeauLectureSeule = computed(() => {
   const a = acces.value
@@ -147,6 +148,26 @@ const bandeauLectureSeule = computed(() => {
             {
               label: "Informations de l'événement",
               to: `/events/${refPublique.value}/gestion/evenement`,
+              color: 'warning' as const,
+              variant: 'solid' as const,
+            },
+          ]
+        : [],
+    }
+  }
+  if (a.lectureSeule === 'depassement') {
+    return {
+      titre: proprietaire
+        ? 'Cet événement dépasse les limites de votre formule : sa gestion est en lecture seule.'
+        : 'Cet événement dépasse les limites de la formule de son propriétaire : sa gestion est en lecture seule.',
+      description: proprietaire
+        ? 'Rien n’est supprimé. Choisissez une formule à sa taille pour reprendre la gestion.'
+        : 'Rien n’est supprimé. La gestion reprendra quand le propriétaire aura choisi une formule à sa taille.',
+      actions: proprietaire
+        ? [
+            {
+              label: 'Voir les formules',
+              to: '/pricing',
               color: 'warning' as const,
               variant: 'solid' as const,
             },

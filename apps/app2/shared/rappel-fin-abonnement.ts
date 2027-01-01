@@ -37,6 +37,8 @@ export interface ContenuRappel {
   fin: Date | string
   code: { code: string; advantage: string; duration: string } | null
   advantageEndsAt: Date | string | null
+  /** Ce qui ne tient pas dans la formule gratuite (« … » : 250 bénévoles acceptés pour 15 au plus). */
+  depassements: string[]
   lienTarifs: string
 }
 
@@ -92,7 +94,9 @@ export function contenuRappel(c: ContenuRappel): {
   }
   phrases.push(
     'Pour continuer, renouvelez votre formule : la nouvelle période commencera à la fin de celle-ci.',
-    "Sans renouvellement, vous reviendrez à la formule gratuite Découverte : rien n'est supprimé, mais ses plafonds s'appliqueront aux nouveaux ajouts, et si vous avez plus d'un événement en cours, leur gestion passera en lecture seule jusqu'à ce que vous en archiviez."
+    c.depassements.length
+      ? `Sans renouvellement, vous reviendrez à la formule gratuite Découverte. Vous dépassez ses limites (${c.depassements.join(' ; ')}) : la gestion passera en lecture seule, sauf de 2 jours avant le début d'un événement à 7 jours après sa fin. Rien n'est supprimé, et tout se rouvre avec une formule adaptée.`
+      : "Sans renouvellement, vous reviendrez à la formule gratuite Découverte : rien n'est supprimé, et vos événements en cours tiennent dans ses limites. Elles s'appliqueront à vos prochains ajouts."
   )
 
   const html = `<div>

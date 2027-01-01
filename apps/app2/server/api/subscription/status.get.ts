@@ -1,8 +1,9 @@
 import { requireUserSession } from '#imports'
 
 import { resumeAvantage } from '../../../shared/codes-promo'
+import { CLES_FORMULES, FORMULE_GRATUITE } from '../../../shared/formules'
 import prisma from '../../utils/prisma'
-import { evenementsEnCours } from '../../utils/quotas'
+import { depassementsPour, evenementsEnCours } from '../../utils/quotas'
 import { couvertureDe, isSubscriptionActive } from '../../utils/subscription'
 
 export default defineEventHandler(async (event) => {
@@ -22,6 +23,9 @@ export default defineEventHandler(async (event) => {
     plafonds: couverture.plafonds,
     // Ses événements non archivés, à rapprocher du plafond de la formule (tableau de bord).
     evenementsEnCours: await evenementsEnCours(user.id),
+    // Les formules trop petites pour ses événements en cours, et pourquoi : la page tarifs ne les
+    // propose pas, et annonce ce que deviendrait la gestion au retour à la gratuite.
+    depassements: await depassementsPour(user.id, [FORMULE_GRATUITE, ...CLES_FORMULES]),
     subscription: subscription
       ? {
           plan: subscription.plan,

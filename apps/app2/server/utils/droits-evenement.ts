@@ -8,19 +8,22 @@
  *
  * Abonnement (décisions de l'utilisateur, 26/11/2026) : tous les modules sont compris dans toutes
  * les formules, et tout compte a au moins la formule gratuite. La gestion ne passe donc en LECTURE
- * SEULE que dans deux cas, sans jamais rien supprimer :
+ * SEULE que dans trois cas, sans jamais rien supprimer :
  * - l'événement est ARCHIVÉ ;
- * - son propriétaire a plus d'événements en cours que sa formule n'en tolère (fin d'abonnement,
- *   descente de formule) : il en archive pour reprendre la main.
- * Les plafonds de bénévoles, d'artistes et d'organisateurs, eux, ne bloquent que les AJOUTS
- * (server/utils/quotas.ts).
+ * - son propriétaire a plus d'événements en cours que sa formule n'en tolère (fin d'abonnement) : il
+ *   en archive pour reprendre la main ;
+ * - l'événement DÉPASSE les plafonds de bénévoles, d'artistes ou de co-organisateurs de la formule
+ *   (décision du 27/12/2026) : sinon, un seul mois payé suffirait à toute une édition.
+ * Les deux derniers ne jouent pas pendant l'événement (`pendantLEvenement`, shared/formules.ts).
+ * Tant que l'abonnement court, ces plafonds ne refusent que les AJOUTS (server/utils/quotas.ts).
  */
 
 import { useEvent } from 'nitropack/runtime'
 
+import { pendantLEvenement } from '../../shared/formules'
 import { DROITS_PAR_DOMAINE, MODULES_EVENEMENT } from '../../shared/modules-evenement'
 
-import { etatDesQuotas, evenementsEnSurnombre } from './quotas'
+import { etatDesQuotas, evenementDepasse, evenementsEnSurnombre } from './quotas'
 import { couvertureDe, selectionCouverture } from './subscription'
 
 import type { ColonneDroit, ColonneModule, Droits, Modules } from '../../shared/modules-evenement'
@@ -69,7 +72,7 @@ function requeteEnLecture(): boolean {
   }
 }
 
-export type RaisonLectureSeule = 'archive' | 'surnombre'
+export type RaisonLectureSeule = 'archive' | 'surnombre' | 'depassement'
 
 /**
  * Pourquoi la gestion de l'événement est en lecture seule, ou `null` si elle est ouverte. Hors
@@ -82,14 +85,18 @@ export async function lectureSeuleDeLEvenement(
     where: { id: eventId },
     select: {
       archivedAt: true,
+      startDate: true,
+      endDate: true,
       ownerId: true,
       owner: { select: { subscription: { select: selectionCouverture } } },
     },
   })
   if (!evenement) return null
   if (evenement.archivedAt) return 'archive'
+  if (pendantLEvenement(evenement.startDate, evenement.endDate)) return null
   const couverture = couvertureDe(evenement.owner.subscription)
-  return (await evenementsEnSurnombre(evenement.ownerId, couverture)) ? 'surnombre' : null
+  if (await evenementsEnSurnombre(evenement.ownerId, couverture)) return 'surnombre'
+  return (await evenementDepasse(eventId, couverture)) ? 'depassement' : null
 }
 
 export async function droitsSurEvenement(
@@ -127,8 +134,8 @@ export async function droitsSurEvenement(
 }
 
 /**
- * La gestion de l'événement est-elle ouverte en écriture pour cette personne ? Oui sauf archivage
- * ou surnombre d'événements (`lectureSeuleDeLEvenement`) — et toujours pour un administrateur.
+ * La gestion de l'événement est-elle ouverte en écriture pour cette personne ? Oui sauf archivage,
+ * surnombre d'événements ou dépassement de la formule (`lectureSeuleDeLEvenement`) — et toujours pour un administrateur.
  */
 export async function gestionOuverte(eventId: number, userId: number): Promise<boolean> {
   const utilisateur = await prisma.user.findUnique({
